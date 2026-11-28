@@ -434,8 +434,8 @@ export const incluidoSiempre = [
   { icono: 'key-round', texto: 'Tus cuentas de tienda, redes y anuncios siempre a tu nombre' },
 ];
 
-// Pago único: incluye estrategia, identidad y diseño de tienda. Precio fijo en pesos (no usa tipoDeCambio).
-export const disenoTiendaPlanes = { icono: 'store', nombre: 'Diseño de tienda', pesos: 670000, linkPago: '',
+// Pago único: incluye estrategia, identidad y diseño de tienda. USD 435 = $670.000 con el tipo de cambio del 9/10/2026.
+export const disenoTiendaPlanes = { icono: 'store', nombre: 'Diseño de tienda', usd: 435, linkPago: '',
   texto: 'Conocemos tu negocio y planificamos la estrategia digital. Definimos tu estilo de marca, colores y tipografía, y diseñamos tu tienda nueva (o rediseñamos la que tenés).' };
 
 export const preguntasPrecios = [

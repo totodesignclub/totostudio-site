@@ -70,7 +70,7 @@ const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         <span class="ico tienda-ico" set:html={ico(disenoTiendaPlanes.icono)} />
         <div class="tienda-txt">
           <h2 class="titulo">{disenoTiendaPlanes.nombre}</h2>
-          <p class="precio-chico mono">{'$ ' + disenoTiendaPlanes.pesos.toLocaleString('es-AR')} <span>única vez</span></p>
+          <p class="precio-chico mono">{ars(disenoTiendaPlanes.usd)} <span>única vez</span></p>
           <p class="suave">{disenoTiendaPlanes.texto}</p>
         </div>
         <a class="boton tienda-boton" href={disenoTiendaPlanes.linkPago || wa('Hola! Quiero consultar por el diseño de mi tienda.')} target="_blank" rel="noopener">
