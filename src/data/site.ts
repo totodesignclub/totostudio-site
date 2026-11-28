@@ -432,18 +432,21 @@ export const incluidoSiempre = [
   { icono: 'key-round', texto: 'Tus cuentas de tienda, redes y anuncios siempre a tu nombre' },
 ];
 
-export const arranque = { nombre: 'Arranque', usd: 150,
-  texto: 'Conocemos tu negocio, ordenamos accesos, revisamos tu tienda y redes y armamos el plan del primer mes. No se cobra si empezás con una puesta a punto.' };
-
-export const puestaAPunto = [
-  { icono: 'pen-tool', nombre: 'Identidad de marca', usd: 200, desde: false, texto: 'Logo, paleta y tipografías.' },
-  { icono: 'house', nombre: 'Tienda nueva', usd: 643, desde: true, texto: 'Tu tienda diseñada a medida y lista para vender.' },
-  { icono: 'palette', nombre: 'Rediseño de tienda', usd: 650, desde: true, texto: 'Para tiendas que ya venden y necesitan verse y funcionar mejor.' },
+// Pagos únicos para empezar. "Estrategia y accesos" va sin cargo si se contrata alguno de los otros dos.
+export const pagosUnicos = [
+  { icono: 'key-round', nombre: 'Estrategia y accesos', usd: 150, desde: false,
+    texto: 'Conocemos tu negocio, ordenamos los accesos, revisamos tu tienda y tus redes y armamos el plan del primer mes.' },
+  { icono: 'pen-tool', nombre: 'Identidad de marca', usd: 200, desde: false,
+    texto: 'Logo, paleta y tipografías para que todo lo que hagamos después tenga una base sólida.' },
+  { icono: 'store', nombre: 'Diseño de ecommerce o web', usd: 643, desde: true,
+    texto: 'Tu tienda o tu web nueva, o el rediseño de la que ya tenés, lista para vender.' },
 ];
 
 export const preguntasPrecios = [
   { p: '¿Tengo que quedarme un mínimo de meses?',
-    r: 'No. Podés dar de baja el servicio avisando con 30 días y volver a activarlo cuando quieras. Retomamos desde donde quedamos, con el contexto de tu negocio.' },
+    r: 'No. Podés dar de baja el servicio cuando quieras y seguimos trabajando hasta el final del mes que ya pagaste. Si volvés, retomamos desde donde quedamos, con el contexto de tu negocio.' },
+  { p: '¿Qué tengo que pagar para empezar?',
+    r: 'Solo el plan, más un pago único de estrategia y accesos para conocer tu negocio y armar el plan del primer mes. Si además contratás tu identidad de marca o el diseño de tu tienda o web, la estrategia y accesos va sin cargo.' },
   { p: '¿Puedo empezar directo por Visibilizate o Potenciate?',
     r: 'Sí. Cada plan incluye lo de los anteriores: si tu tienda y tu marca ya están bien resueltas, mejor; si vemos mejoras, las aplicamos dentro del plan.' },
   { p: '¿Y si ya tengo resuelta una parte?',

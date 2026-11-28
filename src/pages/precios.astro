@@ -4,7 +4,7 @@ import Barra from '../components/Barra.astro';
 import logo from '../data/logo.svg?raw';
 import { ico } from '../data/iconos';
 import {
-  contacto, links, ars, planesMensuales, incluidoSiempre, arranque, puestaAPunto, preguntasPrecios,
+  contacto, links, ars, planesMensuales, incluidoSiempre, pagosUnicos, preguntasPrecios,
 } from '../data/site';
 
 const logoSvg = logo.replace('<svg', '<svg aria-hidden="true" focusable="false"');
@@ -74,21 +74,15 @@ const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         <h2 class="titulo">Cuidamos tu marca a futuro, sin atarte</h2>
         <p>
           Sabés qué viene cada mes y tenés a alguien a cargo, pero no es un compromiso de por vida. Podés dar de baja el
-          servicio avisando con 30 días y volver a activarlo cuando quieras: retomamos desde donde quedamos, con el
-          contexto de tu negocio.
+          servicio en cualquier momento y seguimos hasta el final del mes que ya pagaste. Si volvés, retomamos desde
+          donde quedamos, con el contexto de tu negocio.
         </p>
       </section>
 
       <section id="empezar">
         <h2 class="titulo">Para empezar</h2>
         <ul class="grilla">
-          <li class="tarjeta tarjeta-arranque">
-            <span class="ico tarjeta-ico" set:html={ico('key-round')} />
-            <h3>{arranque.nombre}</h3>
-            <p class="precio-chico mono">{ars(arranque.usd)} <span>única vez</span></p>
-            <p class="suave">{arranque.texto}</p>
-          </li>
-          {puestaAPunto.map((x) => (
+          {pagosUnicos.map((x) => (
             <li class="tarjeta">
               <span class="ico tarjeta-ico" set:html={ico(x.icono)} />
               <h3>{x.nombre}</h3>
@@ -97,7 +91,7 @@ const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             </li>
           ))}
         </ul>
-        <p class="suave nota">¿No tenés tienda o necesitás un rediseño? Sumá una puesta a punto antes de empezar con tu plan.</p>
+        <p class="suave nota">Si contratás tu identidad o el diseño de tu tienda o web, la estrategia y accesos va sin cargo.</p>
       </section>
 
       <section id="preguntas">
@@ -174,7 +168,6 @@ const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .tarjeta p { font-size: 0.975rem; }
   .tarjeta h3 { font-size: 1.1rem; line-height: 1.2; }
   .tarjeta-ico { width: 2.6rem; height: 2.6rem; padding: 0.6rem; border-radius: 0.8rem; background: var(--azul-claro); color: var(--sello); }
-  .tarjeta-arranque { border-color: var(--sello); box-shadow: 0 0 0 3px var(--azul-claro); }
   .precio-chico { font-weight: 500; font-size: 0.95rem; }
   .precio-chico span { color: var(--tinta-suave); font-size: 0.8125rem; }
   .nota { margin-top: 1rem; font-size: 0.925rem; }
