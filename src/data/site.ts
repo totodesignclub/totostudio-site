@@ -388,6 +388,9 @@ export const incluyeHoras = [
 // ── Planes mensuales (página /precios) ───────────────────────
 // Precios en USD; la página los muestra en pesos con tipoDeCambio.
 // Cada plan suma lo del anterior. linkPago: link de Rebill (si queda vacío, el botón abre WhatsApp).
+// Descuento por pago trimestral (switch de la página), en %.
+export const descuentoTrimestral = 18;
+
 export const planesMensuales = [
   {
     id: 'destacate', icono: 'store', nombre: 'Destacate', usd: 290, linkPago: '',
@@ -402,7 +405,7 @@ export const planesMensuales = [
     limite: 'Hasta 200 productos. ¿Tenés más? Vemos tu caso.',
   },
   {
-    id: 'visibilizate', icono: 'sparkles', nombre: 'Visibilizate', usd: 520, linkPago: '',
+    id: 'posicionate', icono: 'sparkles', nombre: 'Posicionate', usd: 520, linkPago: '',
     bajada: 'Una marca consistente y presente en redes, todos los meses.',
     suma: 'Destacate',
     incluye: [
@@ -415,7 +418,7 @@ export const planesMensuales = [
   {
     id: 'potenciate', icono: 'megaphone', nombre: 'Potenciate', usd: 790, linkPago: '',
     bajada: 'Llevá tu marca a más personas con anuncios y email marketing.',
-    suma: 'Visibilizate',
+    suma: 'Posicionate',
     incluye: [
       'Anuncios en Meta, TikTok o Google, según lo que le convenga a tu negocio',
       'Email marketing: carrito abandonado y newsletters',
@@ -428,26 +431,21 @@ export const planesMensuales = [
 export const incluidoSiempre = [
   { icono: 'calendar', texto: 'Estrategia y una llamada por mes para definir prioridades' },
   { icono: 'message-circle', texto: 'Resumen semanal por WhatsApp: qué se hizo y qué viene' },
-  { icono: 'badge-check', texto: 'Si algo falla, te avisamos primero y te explicamos qué pasó' },
   { icono: 'key-round', texto: 'Tus cuentas de tienda, redes y anuncios siempre a tu nombre' },
 ];
 
-// Pagos únicos para empezar. "Estrategia y accesos" va sin cargo si se contrata alguno de los otros dos.
-export const pagosUnicos = [
-  { icono: 'key-round', nombre: 'Estrategia y accesos', usd: 150, desde: false,
-    texto: 'Conocemos tu negocio, ordenamos los accesos, revisamos tu tienda y tus redes y armamos el plan del primer mes.' },
-  { icono: 'pen-tool', nombre: 'Identidad de marca', usd: 200, desde: false,
-    texto: 'Logo, paleta y tipografías para que todo lo que hagamos después tenga una base sólida.' },
-  { icono: 'store', nombre: 'Diseño de ecommerce o web', usd: 643, desde: true,
-    texto: 'Tu tienda o tu web nueva, o el rediseño de la que ya tenés, lista para vender.' },
-];
+// Pago único: une estrategia y accesos (USD 150), identidad (USD 200) y diseño de tienda (desde USD 643).
+export const disenoTiendaPlanes = { icono: 'store', nombre: 'Diseño de tienda', usd: 990, desde: true, linkPago: '',
+  texto: 'Conocemos tu negocio y planificamos la estrategia digital. Definimos tu estilo de marca, colores y tipografía, y diseñamos tu tienda nueva (o rediseñamos la que tenés).' };
 
 export const preguntasPrecios = [
   { p: '¿Tengo que quedarme un mínimo de meses?',
-    r: 'No. Podés dar de baja el servicio cuando quieras y seguimos trabajando hasta el final del mes que ya pagaste. Si volvés, retomamos desde donde quedamos, con el contexto de tu negocio.' },
-  { p: '¿Qué tengo que pagar para empezar?',
-    r: 'Solo el plan, más un pago único de estrategia y accesos para conocer tu negocio y armar el plan del primer mes. Si además contratás tu identidad de marca o el diseño de tu tienda o web, la estrategia y accesos va sin cargo.' },
-  { p: '¿Puedo empezar directo por Visibilizate o Potenciate?',
+    r: 'No. Podés pausar el servicio cuando quieras y seguimos trabajando hasta el final del período que ya pagaste. Cuando quieras retomar, seguimos desde donde quedamos, con el contexto de tu negocio.' },
+  { p: '¿Cómo funciona el pago trimestral?',
+    r: `Pagás 3 meses juntos y tenés un ${descuentoTrimestral}% de descuento sobre el precio mensual.` },
+  { p: '¿Necesito el diseño de tienda para empezar?',
+    r: 'No. Es un pago único para quien no tiene tienda o necesita rediseñarla. Si tu tienda ya está bien, empezás directo con el plan.' },
+  { p: '¿Puedo empezar directo por Posicionate o Potenciate?',
     r: 'Sí. Cada plan incluye lo de los anteriores: si tu tienda y tu marca ya están bien resueltas, mejor; si vemos mejoras, las aplicamos dentro del plan.' },
   { p: '¿Y si ya tengo resuelta una parte?',
     r: 'Ese tiempo no se pierde: lo usamos en lo que más te sirva, como más diseño, landing pages, tu ficha de Google o mejoras en la web.' },
