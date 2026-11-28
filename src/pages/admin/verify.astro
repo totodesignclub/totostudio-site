@@ -14,7 +14,7 @@ if (Astro.request.method === 'POST') {
     Astro.cookies.set(COOKIE, firmar('sesion', email, DURACION_SESION), {
       httpOnly: true, secure: Astro.url.protocol === 'https:', sameSite: 'lax', path: '/', maxAge: DURACION_SESION,
     });
-    return Astro.redirect('/admin/invoices');
+    return Astro.redirect('/admin');
   }
 }
 ---

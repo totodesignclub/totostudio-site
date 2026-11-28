@@ -1,0 +1,82 @@
+---
+export const prerender = false;
+import Panel from '../../layouts/Panel.astro';
+import { estadoPlanes, sincronizarPlanes, type PlanRebill } from '../../lib/clientes';
+import { configurado, modoDemo } from '../../lib/rebill';
+import { tipoDeCambio, fechaCambio } from '../../data/site';
+
+if (!Astro.locals.admin) return Astro.redirect('/admin');
+
+let aviso = '';
+let error = '';
+if (Astro.request.method === 'POST' && configurado()) {
+  try {
+    const r = await sincronizarPlanes();
+    aviso = r.creados || r.actualizados
+      ? `Listo: ${r.creados} planes creados y ${r.actualizados} actualizados en Rebill.`
+      : 'Todo estaba al día: no hubo cambios.';
+  } catch (e: any) {
+    console.error('sincronizarPlanes', e?.estado, JSON.stringify(e?.cuerpo ?? String(e)));
+    error = `Rebill no aceptó el cambio (${e?.estado ?? 'error'}). Revisá el Diagnóstico.`;
+  }
+}
+
+let planes: PlanRebill[] = [];
+if (!configurado()) error ||= 'Falta conectar Rebill (REBILL_SECRET_KEY).';
+else {
+  try { planes = await estadoPlanes(); }
+  catch (e: any) { console.error('estadoPlanes', e?.estado, JSON.stringify(e?.cuerpo ?? String(e))); error ||= 'No se pudieron leer los planes de Rebill.'; }
+}
+const pendientes = planes.filter((p) => !p.rebill || p.rebill.monto !== p.monto).length;
+const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
+---
+<Panel titulo="Planes en Rebill">
+  <section class="cont">
+    <p><a href="/admin/clientes">← Clientes</a></p>
+    <h1>Planes en Rebill</h1>
+    <p class="p-suave">
+      Los seis planes (tres planes, mensual y trimestral) se cobran como suscripción en Rebill. Los precios salen de la web,
+      con el tipo de cambio de $ {tipoDeCambio.toLocaleString('es-AR')} del {fechaCambio}. Si cambiás precios o tipo de cambio,
+      volvé acá y sincronizá. Las suscripciones que ya están activas no cambian de precio.
+    </p>
+    {modoDemo() && <p class="p-aviso">Datos de demostración: no se toca Rebill.</p>}
+    {aviso && <p class="p-aviso ok" role="status">{aviso}</p>}
+    {error && <p class="p-aviso error" role="alert">{error}</p>}
+
+    {planes.length > 0 && (
+      <ul class="lista">
+        {planes.map((p) => (
+          <li class="p-caja fila">
+            <div>
+              <strong>{p.nombre}</strong>
+              <span class="p-suave sub">{pesosFmt(p.monto)} {p.frecuencia === 1 ? 'por mes' : 'cada 3 meses'}</span>
+            </div>
+            {!p.rebill ? <span class="estado pend">Falta crear</span>
+              : p.rebill.monto !== p.monto ? <span class="estado pend">En Rebill: {pesosFmt(p.rebill.monto)}</span>
+              : <span class="estado ok">Al día</span>}
+          </li>
+        ))}
+      </ul>
+    )}
+
+    {configurado() && (
+      <form method="post">
+        <button class="pbtn" type="submit" disabled={pendientes === 0}>
+          {pendientes === 0 ? 'Todo al día' : `Sincronizar ${pendientes} ${pendientes === 1 ? 'plan' : 'planes'} con Rebill`}
+        </button>
+      </form>
+    )}
+  </section>
+</Panel>
+
+<style>
+  .cont { max-width: 44rem; display: grid; gap: 1rem; }
+  .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .fila { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.9rem 1.1rem; }
+  .fila > div { display: grid; gap: 0.15rem; }
+  .sub { font-size: 0.9rem; }
+  .estado { font-size: 0.8rem; font-weight: 600; padding: 0.3rem 0.75rem; border-radius: 999px; }
+  .estado.ok { background: #e3f7ea; color: #11703a; }
+  .estado.pend { background: #fff3df; color: #9a5a00; }
+  .pbtn[disabled] { opacity: 0.5; cursor: not-allowed; }
+</style>

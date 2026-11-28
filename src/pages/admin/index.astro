@@ -1,4 +1,159 @@
 ---
 export const prerender = false;
-return Astro.redirect('/admin/invoices');
+import Panel from '../../layouts/Panel.astro';
+import { ico } from '../../data/iconos';
+import { contacto, links, planesMensuales, elementosGestion, precioPlan, descuentoTrimestral } from '../../data/site';
+import { fichaDe, type Ficha } from '../../lib/clientes';
+import { suscripcionesDe, configurado, type Suscripcion } from '../../lib/rebill';
+import { emailValido } from '../../lib/auth';
+
+const admin = Astro.locals.admin;
+const propio = Astro.locals.email!;
+// Un admin puede ver el panel de cualquier cliente (?cliente=mail). Un cliente, solo el suyo.
+const pedido = (Astro.url.searchParams.get('cliente') ?? '').trim().toLowerCase();
+const email = admin && emailValido(pedido) ? pedido : propio;
+if (admin && email === propio) return Astro.redirect('/admin/clientes');
+
+let ficha: Ficha | null = null;
+let subs: Suscripcion[] = [];
+let error = '';
+if (configurado()) {
+  const [a, b] = await Promise.allSettled([fichaDe(email), suscripcionesDe(email)]);
+  if (a.status === 'fulfilled') ficha = a.value; else { error = 'No pudimos traer tu plan en este momento.'; console.error('inicio', a.reason); }
+  if (b.status === 'fulfilled') subs = b.value;
+}
+
+const plan = planesMensuales.find((p) => p.id === ficha?.plan);
+const activa = subs.find((s) => ['active', 'retrying'].includes(s.estado));
+const conDeuda = subs.find((s) => s.estado === 'defaulted' || (s.estado === 'paused'));
+const elementos = elementosGestion.filter((e) => ficha?.elementos.includes(e.clave));
+const pagoOk = Astro.url.searchParams.get('pago') === 'ok';
+const errorPago = Astro.url.searchParams.get('error') === 'pago';
+
+const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
+const fecha = (iso?: string | null) =>
+  iso ? new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(iso)) : '';
+const wa = (t: string) => `https://wa.me/${contacto.whatsapp}?text=${encodeURIComponent(t)}`;
+const waTexto = ficha ? `Hola! Soy de ${ficha.marca}. ` : 'Hola! ';
 ---
+<Panel titulo={ficha?.marca ?? 'Tu panel'}>
+  {admin && <p class="p-aviso">Estás viendo el panel de <strong>{email}</strong>. <a href="/admin/clientes">Volver a clientes</a></p>}
+  {pagoOk && <p class="p-aviso ok" role="status">¡Listo! Recibimos tu pago. Tu plan se activa en unos minutos.</p>}
+  {errorPago && <p class="p-aviso error" role="alert">No pudimos abrir el pago. Probá de nuevo en un rato o escribinos por WhatsApp.</p>}
+  {error && <p class="p-aviso error" role="alert">{error}</p>}
+
+  {ficha && plan ? (
+    <>
+      <header class="cab">
+        <p class="ojo">Tu marca</p>
+        <h1>{ficha.marca}</h1>
+      </header>
+
+      <section class="p-caja plan" aria-labelledby="t-plan">
+        <div class="plan-info">
+          <span class="ico plan-ico" set:html={ico(plan.icono)} />
+          <div>
+            <p class="ojo">Tu plan</p>
+            <h2 id="t-plan">{plan.nombre}</h2>
+            <p class="p-suave">
+              {ficha.periodo === 'mensual'
+                ? `${pesosFmt(precioPlan(plan.usd, 'mensual'))} por mes`
+                : `${pesosFmt(precioPlan(plan.usd, 'trimestral'))} cada 3 meses (${descuentoTrimestral}% off)`}
+            </p>
+          </div>
+        </div>
+        <div class="plan-estado">
+          {activa ? (
+            <>
+              <span class="estado ok">Activo</span>
+              {activa.proximoCobro && <span class="p-suave sub">Próximo cobro: {fecha(activa.proximoCobro)}</span>}
+            </>
+          ) : conDeuda ? (
+            <>
+              <span class="estado mal">Pago pendiente</span>
+              <a class="pbtn pbtn-pago" href={wa(`${waTexto}Quiero regularizar el pago de mi plan.`)} target="_blank" rel="noopener">Resolverlo por WhatsApp</a>
+            </>
+          ) : (
+            <>
+              <span class="estado pend">Sin activar</span>
+              <form method="post" action="/admin/suscribir">
+                <button class="pbtn pbtn-pago" type="submit" disabled={admin}>
+                  Activar mi plan<span class="b-ico" set:html={ico('credit-card')} />
+                </button>
+              </form>
+              <span class="p-suave sub">Pagás con tarjeta en Rebill. Podés pausarlo cuando quieras.</span>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-gestion">
+        <h2 id="t-gestion">En gestión</h2>
+        {elementos.length ? (
+          <ul class="elementos">
+            {elementos.map((e) => (
+              <li class="p-caja elemento">
+                <span class="ico el-ico" set:html={ico(e.icono)} />
+                <span>{e.nombre}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="p-caja p-suave">Estamos definiendo qué vamos a gestionar. Lo vas a ver acá.</p>
+        )}
+      </section>
+    </>
+  ) : (
+    <section class="vacio">
+      <h1>Todavía no tenés un plan</h1>
+      <p class="p-suave">Contanos de tu negocio en una llamada corta y te recomendamos por dónde empezar.</p>
+      <div class="acciones">
+        <a class="pbtn" href={links.calendario || '/contacto'} target="_blank" rel="noopener">Agendar una llamada</a>
+        <a class="pbtn pbtn-linea" href="/precios">Ver planes</a>
+      </div>
+    </section>
+  )}
+
+  <section class="p-caja wa">
+    <div>
+      <h2>¿Necesitás algo?</h2>
+      <p class="p-suave">Pedidos, dudas o ideas: escribinos por WhatsApp.</p>
+    </div>
+    <a class="pbtn pbtn-wa" href={wa(waTexto)} target="_blank" rel="noopener">
+      <span class="b-ico" set:html={ico('message-circle')} />Escribir por WhatsApp
+    </a>
+  </section>
+
+  <p class="p-suave pie"><a href={admin ? `/admin/invoices?cliente=${encodeURIComponent(email)}` : '/admin/invoices'}>Ver pagos y comprobantes</a></p>
+</Panel>
+
+<style>
+  .ojo { font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sello); }
+  .cab { display: grid; gap: 0.4rem; }
+  .plan { display: flex; justify-content: space-between; align-items: center; gap: 1.25rem; flex-wrap: wrap; padding: 1.4rem; }
+  .plan-info { display: flex; gap: 1rem; align-items: center; }
+  .plan-info h2 { font-size: 1.7rem; line-height: 1.1; margin: 0.15rem 0; }
+  .plan-ico, .el-ico { width: 2.8rem; height: 2.8rem; padding: 0.65rem; border-radius: 0.85rem; background: var(--azul-claro); color: var(--sello); flex: none; }
+  .plan-estado { display: grid; gap: 0.5rem; justify-items: end; }
+  .plan-estado form { display: contents; }
+  .sub { font-size: 0.875rem; }
+  .estado { font-size: 0.8rem; font-weight: 600; padding: 0.3rem 0.75rem; border-radius: 999px; }
+  .estado.ok { background: #e3f7ea; color: #11703a; }
+  .estado.pend { background: #fff3df; color: #9a5a00; }
+  .estado.mal { background: #ffe9e5; color: #b3261e; }
+  .pbtn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .b-ico { display: inline-flex; width: 1.05rem; height: 1.05rem; }
+  .bloque { display: grid; gap: 0.9rem; }
+  .elementos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .elemento { display: flex; align-items: center; gap: 0.8rem; font-weight: 500; padding: 0.9rem 1rem; }
+  .el-ico { width: 2.4rem; height: 2.4rem; padding: 0.55rem; }
+  .vacio { display: grid; gap: 0.9rem; max-width: 36rem; }
+  .acciones { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .wa { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; background: var(--tinta); color: #fff; border-color: var(--tinta); padding: 1.4rem; }
+  .wa .p-suave { color: #c3cae3; }
+  .wa h2 { font-size: 1.3rem; }
+  .pbtn-wa { background: #25d366; border-color: #25d366; color: #0b132b; }
+  .pbtn-wa:hover { background: #fff; border-color: #fff; color: var(--tinta); }
+  .pie { font-size: 0.95rem; }
+  @media (max-width: 600px) { .plan-estado { justify-items: start; } }
+</style>

@@ -23,7 +23,7 @@ export class ErrorRebill extends Error {
 export const modoDemo = () => esDev() && env('REBILL_MOCK') === '1';
 export const configurado = () => modoDemo() || !!env('REBILL_SECRET_KEY');
 
-async function rb<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function rb<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const key = env('REBILL_SECRET_KEY');
   if (!key) throw new Error('Falta REBILL_SECRET_KEY en las variables de entorno.');
   const r = await fetch(BASE + path, {
@@ -114,7 +114,7 @@ export async function pagosDe(email: string): Promise<Pago[]> {
 }
 
 export async function suscripcionesDe(email: string): Promise<Suscripcion[]> {
-  if (modoDemo()) return DEMO.suscripciones;
+  if (modoDemo()) return email.toLowerCase() === 'cliente@demo.com' ? DEMO.suscripciones : [];
   const filas = await buscar(
     '/v3/subscriptions/search',
     [{ customer: { email } }, { customerEmail: email }],
@@ -129,7 +129,7 @@ export async function suscripcionesDe(email: string): Promise<Suscripcion[]> {
 
 // "Cobros pendientes": links de pago activos que creamos con el mail del cliente en metadata.
 export async function cobrosPendientes(email: string): Promise<Cobro[]> {
-  if (modoDemo()) return DEMO.cobros;
+  if (modoDemo()) return email.toLowerCase() === 'cliente@demo.com' ? DEMO.cobros : [];
   const filas = await buscar(
     '/v3/payment-links/search',
     [{ metadataKey: 'clientEmail', metadataValue: email.toLowerCase() }],
