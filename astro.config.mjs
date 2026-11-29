@@ -7,5 +7,5 @@ export default defineConfig({
   adapter: vercel(),
   build: { inlineStylesheets: 'always' },
   redirects: { '/servicios': '/servicios-ecommerce' },
-  security: { checkOrigin: true },
+  security: { checkOrigin: false }, // La protección CSRF está en src/middleware.ts.
 });

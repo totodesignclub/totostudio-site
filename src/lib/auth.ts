@@ -7,6 +7,16 @@ export const env = (k: string): string | undefined =>
 
 export const esDev = () => import.meta.env.DEV === true;
 
+// Dirección pública del sitio para armar links (mails, redirecciones de Rebill).
+// En Vercel, Astro.url puede decir "https://localhost": se usa el host real que pidió el navegador.
+export function origenPublico(req: Request, url: URL): string {
+  const h = req.headers;
+  const host = (h.get('x-forwarded-host') ?? h.get('host') ?? '').split(',')[0].trim();
+  if (!host || /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) return esDev() ? url.origin : 'https://toto-co.com';
+  const proto = (h.get('x-forwarded-proto') ?? 'https').split(',')[0].trim();
+  return `${proto === 'http' ? 'http' : 'https'}://${host}`;
+}
+
 const secreto = (): string => {
   const s = env('AUTH_SECRET');
   if (s && s.length >= 32) return s;
@@ -61,7 +71,13 @@ export function limitar(clave: string, max = 5, ventanaMs = 600_000): boolean {
   return true;
 }
 
-export async function enviarEnlace(email: string, url: string): Promise<'enviado' | 'sin-servicio'> {
+// Invitación del alta: el enlace dura más porque el cliente puede abrir el mail días después.
+export const DURACION_INVITACION = 60 * 60 * 24 * 3;
+
+export async function enviarEnlace(
+  email: string, url: string,
+  t: { asunto?: string; titulo?: string; texto?: string } = {},
+): Promise<'enviado' | 'sin-servicio'> {
   const clave = env('RESEND_API_KEY');
   if (!clave) return 'sin-servicio';
   const r = await fetch('https://api.resend.com/emails', {
@@ -70,14 +86,17 @@ export async function enviarEnlace(email: string, url: string): Promise<'enviado
     body: JSON.stringify({
       from: env('AUTH_FROM') ?? 'Toto &Co <hola@toto-co.com>',
       to: [email],
-      subject: 'Tu acceso a Toto &Co',
+      subject: t.asunto ?? 'Tu acceso a Toto &Co',
       html: `<div style="font-family:system-ui,sans-serif;max-width:32rem;margin:auto;color:#0b132b">
-        <h2 style="font-weight:500">Entrá a tu panel</h2>
-        <p>Usá este botón para ver tus pagos y comprobantes. El enlace vence en 15 minutos y es solo para vos.</p>
+        <h2 style="font-weight:500">${t.titulo ?? 'Entrá a tu panel'}</h2>
+        <p>${t.texto ?? 'Usá este botón para ver tu plan y tus pagos. El enlace vence en 15 minutos y es solo para vos.'}</p>
         <p><a href="${url}" style="display:inline-block;background:#0b132b;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Entrar</a></p>
         <p style="color:#4f5776;font-size:14px">Si no lo pediste, ignorá este mail.</p></div>`,
     }),
   });
-  if (!r.ok) throw new Error(`Resend respondió ${r.status}`);
+  if (!r.ok) {
+    const detalle = await r.json().then((j: any) => j?.message ?? '').catch(() => '');
+    throw new Error(`Resend respondió ${r.status}${detalle ? `: ${detalle}` : ''}`);
+  }
   return 'enviado';
 }

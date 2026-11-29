@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 import Panel from '../../layouts/Panel.astro';
-import { verificar, firmar, COOKIE, DURACION_SESION } from '../../lib/auth';
+import { verificar, firmar, esDev, COOKIE, DURACION_SESION } from '../../lib/auth';
 
 const token = Astro.url.searchParams.get('t') ?? '';
 let email = verificar(token, 'enlace');
@@ -12,9 +12,9 @@ if (Astro.request.method === 'POST') {
   email = verificar(String(datos.get('t') ?? ''), 'enlace');
   if (email) {
     Astro.cookies.set(COOKIE, firmar('sesion', email, DURACION_SESION), {
-      httpOnly: true, secure: Astro.url.protocol === 'https:', sameSite: 'lax', path: '/', maxAge: DURACION_SESION,
+      httpOnly: true, secure: !esDev(), sameSite: 'lax', path: '/', maxAge: DURACION_SESION,
     });
-    return Astro.redirect('/admin/invoices');
+    return Astro.redirect('/admin');
   }
 }
 ---

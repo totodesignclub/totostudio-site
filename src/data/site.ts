@@ -456,3 +456,20 @@ export const preguntasPrecios = [
   { p: '¿Hay pedidos que no cubren?',
     r: 'Sí. No hacemos impresión ni gestión con imprentas o proveedores (te dejamos el archivo listo para imprimir), cartelería, vía pública, stands, ferias o eventos, fotografía y video con producción presencial, animación 3D o motion complejo, packaging con troquel, diseño editorial extenso (catálogos impresos, revistas o libros), apps o software a medida, prensa o gestión de influencers, ni atención al cliente de tu marca.' },
 ];
+
+// ── Panel del cliente (/admin) ───────────────────────────────
+// Lo que se puede marcar como "en gestión" para cada cliente. La clave se guarda en Rebill: no la cambies.
+export const elementosGestion = [
+  { clave: 'tienda', nombre: 'Tienda o web', icono: 'store' },
+  { clave: 'gmb', nombre: 'Google My Business', icono: 'map-pin' },
+  { clave: 'instagram', nombre: 'Instagram', icono: 'image' },
+  { clave: 'facebook', nombre: 'Facebook', icono: 'message-circle' },
+  { clave: 'tiktok', nombre: 'TikTok', icono: 'clapperboard' },
+  { clave: 'google-ads', nombre: 'Google Ads', icono: 'search' },
+  { clave: 'meta-ads', nombre: 'Meta Ads · Instagram y Facebook', icono: 'megaphone' },
+  { clave: 'email', nombre: 'Email marketing', icono: 'mail' },
+];
+
+// Lo que se cobra en pesos por período: mensual = 1 mes; trimestral = 3 meses con descuento, cobrados juntos.
+export const precioPlan = (usd: number, periodo: 'mensual' | 'trimestral') =>
+  periodo === 'mensual' ? pesos(usd) : pesos(usd * (1 - descuentoTrimestral / 100)) * 3;

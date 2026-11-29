@@ -23,7 +23,7 @@ export class ErrorRebill extends Error {
 export const modoDemo = () => esDev() && env('REBILL_MOCK') === '1';
 export const configurado = () => modoDemo() || !!env('REBILL_SECRET_KEY');
 
-async function rb<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function rb<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const key = env('REBILL_SECRET_KEY');
   if (!key) throw new Error('Falta REBILL_SECRET_KEY en las variables de entorno.');
   const r = await fetch(BASE + path, {
@@ -46,9 +46,10 @@ async function rb<T = any>(path: string, init: { method?: string; body?: unknown
 const ganadoras = new Map<string, number>();
 
 function paginas(limit: number) {
+  // Primero el formato documentado ({ pagination, filters }); después variantes viejas por compatibilidad.
   return [
-    { limit, offset: 0 },
     { pagination: { limit, offset: 0 } },
+    { limit, offset: 0 },
     { limit, page: 1 },
   ];
 }
@@ -82,13 +83,13 @@ export async function clienteExiste(email: string): Promise<boolean> {
   if (modoDemo()) return DEMO.clientes.includes(email.toLowerCase());
   const filas = await buscar(
     '/v3/payments/search',
-    [{ customer: { email } }, { customerEmail: email }, { email }],
+    [{ filters: { customer: { email } } }, { customer: { email } }, { customerEmail: email }, { email }],
     1, (r) => mismoMail(r.customer?.email, email), (r) => !!r.customer?.email,
   ).catch(() => []);
   if (filas.length) return true;
   const subs = await buscar(
     '/v3/subscriptions/search',
-    [{ customer: { email } }, { customerEmail: email }],
+    [{ filters: { customer: { email } } }, { customer: { email } }, { customerEmail: email }],
     1, (r) => mismoMail(r.customer?.email, email), (r) => !!r.customer?.email,
   ).catch(() => []);
   if (subs.length) return true;
@@ -101,6 +102,7 @@ export async function pagosDe(email: string): Promise<Pago[]> {
   const filas = await buscar(
     '/v3/payments/search',
     [
+      { filters: { customer: { email } } },
       { customer: { email }, sortBy: 'created_at', sortOrder: 'DESC' },
       { customerEmail: email, sortBy: 'created_at', sortOrder: 'DESC' },
       { email },
@@ -114,10 +116,10 @@ export async function pagosDe(email: string): Promise<Pago[]> {
 }
 
 export async function suscripcionesDe(email: string): Promise<Suscripcion[]> {
-  if (modoDemo()) return DEMO.suscripciones;
+  if (modoDemo()) return email.toLowerCase() === 'cliente@demo.com' ? DEMO.suscripciones : [];
   const filas = await buscar(
     '/v3/subscriptions/search',
-    [{ customer: { email } }, { customerEmail: email }],
+    [{ filters: { customer: { email } } }, { customer: { email } }, { customerEmail: email }],
     20, (r) => mismoMail(r.customer?.email, email), (r) => !!r.customer?.email,
   );
   return filas.map((r) => ({
@@ -129,10 +131,10 @@ export async function suscripcionesDe(email: string): Promise<Suscripcion[]> {
 
 // "Cobros pendientes": links de pago activos que creamos con el mail del cliente en metadata.
 export async function cobrosPendientes(email: string): Promise<Cobro[]> {
-  if (modoDemo()) return DEMO.cobros;
+  if (modoDemo()) return email.toLowerCase() === 'cliente@demo.com' ? DEMO.cobros : [];
   const filas = await buscar(
     '/v3/payment-links/search',
-    [{ metadataKey: 'clientEmail', metadataValue: email.toLowerCase() }],
+    [{ filters: { metadataKey: 'clientEmail', metadataValue: email.toLowerCase() } }, { metadataKey: 'clientEmail', metadataValue: email.toLowerCase() }],
     50,
     (r) => mismoMail(r.metadata?.clientEmail, email), (r) => !!r.metadata?.clientEmail,
   );
@@ -188,7 +190,7 @@ export async function diagnostico() {
     catch (e) { out[k] = e instanceof ErrorRebill ? { estado: e.estado } : String(e); }
   }
   for (const [k, ruta] of [['pagos', '/v3/payments/search'], ['suscripciones', '/v3/subscriptions/search'], ['links de pago', '/v3/payment-links/search']] as const) {
-    try { const r = await rb<any>(ruta, { method: 'POST', body: { limit: 1, offset: 0 } }); out[k] = { ok: true, total: r?.pagination?.totalItems ?? r?.records?.length }; }
+    try { const r = await rb<any>(ruta, { method: 'POST', body: { pagination: { limit: 1, offset: 0 } } }); out[k] = { ok: true, total: r?.pagination?.totalItems ?? r?.records?.length }; }
     catch (e) { out[k] = e instanceof ErrorRebill ? { estado: e.estado, detalle: e.cuerpo } : String(e); }
   }
   out['filtro ganador por ruta'] = Object.fromEntries(ganadoras);

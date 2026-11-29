@@ -1,0 +1,144 @@
+---
+export const prerender = false;
+import Panel from '../../../layouts/Panel.astro';
+import { fichaDe, guardarFicha, planValido, type Periodo } from '../../../lib/clientes';
+import { configurado } from '../../../lib/rebill';
+import { emailValido, firmar, enviarEnlace, esDev, origenPublico, DURACION_INVITACION } from '../../../lib/auth';
+import { planesMensuales, elementosGestion, precioPlan, descuentoTrimestral } from '../../../data/site';
+
+if (!Astro.locals.admin) return Astro.redirect('/admin');
+
+const editando = (Astro.url.searchParams.get('email') ?? '').trim().toLowerCase();
+const v = { email: '', nombre: '', marca: '', plan: '', periodo: 'mensual' as Periodo, elementos: [] as string[], invitar: !editando };
+let error = '';
+let enlaceManual = '';
+let motivoMail = '';
+
+if (Astro.request.method === 'POST') {
+  const d = await Astro.request.formData();
+  v.email = editando || String(d.get('email') ?? '').trim().toLowerCase();
+  v.nombre = String(d.get('nombre') ?? '').trim().slice(0, 80);
+  v.marca = String(d.get('marca') ?? '').trim().slice(0, 80);
+  v.plan = String(d.get('plan') ?? '');
+  v.periodo = d.get('periodo') === 'trimestral' ? 'trimestral' : 'mensual';
+  v.elementos = d.getAll('elementos').map(String).filter((k) => elementosGestion.some((e) => e.clave === k));
+  v.invitar = d.get('invitar') === 'on';
+
+  if (!emailValido(v.email)) error = 'El mail no es válido.';
+  else if (v.marca.length < 2) error = 'Poné el nombre de la marca.';
+  else if (v.nombre.replace(/\d/g, '').trim().length < 2) error = 'Poné el nombre de la persona de contacto (sin números).';
+  else if (!planValido(v.plan)) error = 'Elegí un plan.';
+  else if (!configurado()) error = 'Falta conectar Rebill.';
+  else {
+    let guardado = false;
+    try {
+      await guardarFicha(v);
+      guardado = true;
+    } catch (e: any) {
+      console.error('guardarFicha', e?.estado, JSON.stringify(e?.cuerpo ?? String(e)));
+      error = `Rebill no aceptó los datos (${e?.estado ?? 'error'}). Revisá el Diagnóstico.`;
+    }
+    if (guardado && !v.invitar) return Astro.redirect('/admin/clientes?ok=guardado');
+    if (guardado && v.invitar) {
+      const url = `${origenPublico(Astro.request, Astro.url)}/admin/verify?t=${encodeURIComponent(firmar('enlace', v.email, DURACION_INVITACION))}`;
+      try {
+        const r = await enviarEnlace(v.email, url, {
+          asunto: `${v.marca}: tu panel en Toto &Co`,
+          titulo: 'Tu panel está listo',
+          texto: 'Ahí vas a ver tu plan, lo que gestionamos para tu marca y tus pagos. Para empezar, entrá y activá tu plan. El enlace vence en 3 días; después podés pedir uno nuevo con tu mail.',
+        });
+        if (r === 'enviado') return Astro.redirect('/admin/clientes?ok=invitado');
+        motivoMail = esDev() ? 'En local no hay servicio de mail.' : 'Falta RESEND_API_KEY en Vercel.';
+      } catch (e: any) {
+        console.error('invitacion', String(e?.message ?? e));
+        motivoMail = String(e?.message ?? e);
+      }
+      enlaceManual = url;
+    }
+  }
+} else if (editando) {
+  const f = await fichaDe(editando).catch(() => null);
+  if (f) Object.assign(v, { email: f.email, nombre: f.nombre, marca: f.marca, plan: f.plan, periodo: f.periodo, elementos: f.elementos });
+  else v.email = editando;
+}
+const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
+---
+<Panel titulo={editando ? 'Editar cliente' : 'Nuevo cliente'}>
+  <section class="form-cont">
+    <p><a href="/admin/clientes">← Clientes</a></p>
+    <h1>{editando ? v.marca || 'Editar cliente' : 'Nuevo cliente'}</h1>
+    <p class="p-suave">Cargalo después de la llamada. Con la invitación, el cliente entra a su panel, ve su plan y lo activa pagando con tarjeta.</p>
+
+    {enlaceManual ? (
+      <div class="p-caja ok-caja">
+        <p><strong>Cliente guardado, pero el mail no salió.</strong></p>
+        <p class="p-suave">Motivo: {motivoMail}</p>
+        <p>Mandale este link por WhatsApp (vence en 3 días). Si lo abrís vos, entrás como el cliente: usá una ventana de incógnito.</p>
+        <p class="link"><a href={enlaceManual}>{enlaceManual}</a></p>
+        <p><a class="pbtn pbtn-linea" href="/admin/clientes">Volver a clientes</a></p>
+      </div>
+    ) : (
+      <form method="post" class="p-caja form">
+        <div class="p-campo"><label for="marca">Nombre de la marca</label><input id="marca" name="marca" required maxlength="80" value={v.marca} /></div>
+        <div class="dos">
+          <div class="p-campo"><label for="nombre">Nombre y apellido del contacto</label><input id="nombre" name="nombre" required maxlength="80" value={v.nombre} /></div>
+          <div class="p-campo"><label for="email">Mail</label><input id="email" name="email" type="email" required value={v.email} readonly={!!editando} /></div>
+        </div>
+
+        <fieldset>
+          <legend>Plan</legend>
+          <div class="opciones">
+            {planesMensuales.map((p) => (
+              <label class="opcion">
+                <input type="radio" name="plan" value={p.id} checked={v.plan === p.id} required />
+                <span><strong>{p.nombre}</strong><small>{pesosFmt(precioPlan(p.usd, 'mensual'))}/mes</small></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Forma de pago</legend>
+          <div class="opciones">
+            <label class="opcion"><input type="radio" name="periodo" value="mensual" checked={v.periodo === 'mensual'} /><span><strong>Mensual</strong></span></label>
+            <label class="opcion"><input type="radio" name="periodo" value="trimestral" checked={v.periodo === 'trimestral'} /><span><strong>Trimestral</strong><small>{descuentoTrimestral}% off, cada 3 meses</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>En gestión</legend>
+          <div class="checks">
+            {elementosGestion.map((e) => (
+              <label class="check"><input type="checkbox" name="elementos" value={e.clave} checked={v.elementos.includes(e.clave)} />{e.nombre}</label>
+            ))}
+          </div>
+        </fieldset>
+
+        <label class="check invitar"><input type="checkbox" name="invitar" checked={v.invitar} />Mandarle por mail el acceso a su panel</label>
+
+        {error && <p class="p-aviso error" role="alert">{error}</p>}
+        <div><button class="pbtn" type="submit">Guardar</button></div>
+      </form>
+    )}
+  </section>
+</Panel>
+
+<style>
+  .form-cont { max-width: 44rem; display: grid; gap: 1rem; }
+  .form { display: grid; gap: 1.3rem; padding: 1.5rem; }
+  .dos { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+  legend { font-weight: 500; font-size: 0.95rem; margin-bottom: 0.6rem; }
+  .opciones { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+  .opcion { display: flex; gap: 0.6rem; align-items: center; border: 1.5px solid var(--linea); border-radius: 0.8rem; padding: 0.7rem 0.85rem; cursor: pointer; background: #fff; }
+  .opcion:has(input:checked) { border-color: var(--sello); box-shadow: 0 0 0 3px var(--azul-claro); }
+  .opcion span { display: grid; }
+  .opcion small { color: var(--tinta-suave); font-size: 0.82rem; }
+  .checks { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  .check { display: flex; gap: 0.55rem; align-items: center; cursor: pointer; }
+  .check input, .opcion input { width: 1.1rem; height: 1.1rem; accent-color: var(--sello); }
+  .invitar { padding-top: 0.4rem; border-top: 1px solid var(--linea); }
+  input[readonly] { background: var(--azul-claro) !important; }
+  .ok-caja { display: grid; gap: 0.6rem; background: #ecfaf1; }
+  .link { word-break: break-all; }
+</style>

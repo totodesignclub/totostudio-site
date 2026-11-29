@@ -6,12 +6,20 @@ import logo from '../data/logo.svg?raw';
 interface Props { titulo: string }
 const { titulo } = Astro.props;
 const email = Astro.locals.email;
+const ruta = Astro.url.pathname.replace(/\/$/, '') || '/';
 const logoSvg = logo.replace('<svg', '<svg aria-hidden="true" focusable="false"');
 ---
 <Base title={`${titulo} · Toto &Co`} description="Panel de clientes de Toto &Co." noindex>
   <header class="pbarra">
     <div class="envoltura pbarra-in">
-      <a href="/admin/invoices" class="pmarca" aria-label="Toto &Co, panel" set:html={logoSvg} />
+      <a href="/admin" class="pmarca" aria-label="Toto &Co, panel" set:html={logoSvg} />
+      {email && (
+        <nav class="pnav" aria-label="Panel">
+          <a href="/admin" aria-current={ruta === '/admin' ? 'page' : undefined}>Inicio</a>
+          <a href="/admin/invoices" aria-current={ruta.startsWith('/admin/invoices') ? 'page' : undefined}>Pagos</a>
+          {Astro.locals.admin && <a href="/admin/clientes" aria-current={ruta.startsWith('/admin/clientes') || ruta.startsWith('/admin/planes') ? 'page' : undefined}>Clientes</a>}
+        </nav>
+      )}
       {email && (
         <div class="pusuario">
           <span class="pmail">{email}</span>
@@ -28,6 +36,11 @@ const logoSvg = logo.replace('<svg', '<svg aria-hidden="true" focusable="false"'
   .pbarra-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
   .pmarca { display: inline-flex; color: var(--tinta); width: 7.5rem; }
   .pmarca svg { width: 100%; height: auto; display: block; }
+  .pnav { display: flex; gap: 0.25rem; margin-right: auto; margin-left: 1rem; }
+  .pnav a { padding: 0.45rem 0.8rem; border-radius: 999px; text-decoration: none; color: var(--tinta-suave); font-weight: 500; font-size: 0.95rem; }
+  .pnav a:hover { color: var(--tinta); background: var(--azul-claro); }
+  .pnav a[aria-current='page'] { color: var(--tinta); background: var(--azul-claro); }
+  @media (max-width: 640px) { .pmail { display: none; } .pnav { margin-left: 0.25rem; } .pnav a { padding: 0.4rem 0.55rem; } }
   .pusuario { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
   .pmail { color: var(--tinta-suave); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pbtn {

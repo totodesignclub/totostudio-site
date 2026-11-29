@@ -1,0 +1,64 @@
+---
+export const prerender = false;
+import Panel from '../../../layouts/Panel.astro';
+import { listarFichas, type Ficha } from '../../../lib/clientes';
+import { configurado, modoDemo } from '../../../lib/rebill';
+import { planesMensuales, elementosGestion } from '../../../data/site';
+
+if (!Astro.locals.admin) return Astro.redirect('/admin');
+
+let fichas: Ficha[] = [];
+let error = '';
+if (!configurado()) error = 'Falta conectar Rebill (REBILL_SECRET_KEY).';
+else {
+  try { fichas = await listarFichas(); }
+  catch (e: any) { console.error('clientes', e?.estado, JSON.stringify(e?.cuerpo ?? String(e))); error = 'No se pudo leer la lista de clientes de Rebill.'; }
+}
+const nombrePlan = (id: string) => planesMensuales.find((p) => p.id === id)?.nombre ?? 'Sin plan';
+const nombreEl = (k: string) => elementosGestion.find((e) => e.clave === k)?.nombre ?? k;
+const guardado = Astro.url.searchParams.get('ok');
+---
+<Panel titulo="Clientes">
+  <div class="cab">
+    <h1>Clientes</h1>
+    <div class="acciones">
+      <a class="pbtn" href="/admin/clientes/editar">Nuevo cliente</a>
+      <a class="pbtn pbtn-linea" href="/admin/planes">Planes en Rebill</a>
+      <a class="pbtn pbtn-linea" href="/admin/charges/new">Cobro suelto</a>
+    </div>
+  </div>
+  {modoDemo() && <p class="p-aviso">Datos de demostración (REBILL_MOCK=1). Nada se guarda en Rebill.</p>}
+  {guardado && <p class="p-aviso ok" role="status">Cliente guardado{guardado === 'invitado' ? ' y invitación enviada' : ''}.</p>}
+  {error && <p class="p-aviso error" role="alert">{error}</p>}
+
+  {fichas.length === 0 && !error ? (
+    <p class="p-caja p-suave">Todavía no cargaste clientes. Después de la llamada, cargalo con "Nuevo cliente".</p>
+  ) : (
+    <ul class="lista">
+      {fichas.map((f) => (
+        <li class="p-caja fila">
+          <div class="datos">
+            <strong>{f.marca}</strong>
+            <span class="p-suave sub">{f.nombre ? `${f.nombre} · ` : ''}{f.email}</span>
+            <span class="sub">{nombrePlan(f.plan)} · {f.periodo === 'mensual' ? 'Mensual' : 'Trimestral'}</span>
+            {f.elementos.length > 0 && <span class="p-suave sub">{f.elementos.map(nombreEl).join(' · ')}</span>}
+          </div>
+          <div class="der">
+            <a class="pbtn pbtn-linea" href={`/admin?cliente=${encodeURIComponent(f.email)}`}>Ver panel</a>
+            <a class="pbtn pbtn-linea" href={`/admin/clientes/editar?email=${encodeURIComponent(f.email)}`}>Editar</a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )}
+</Panel>
+
+<style>
+  .cab { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .acciones { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .fila { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .datos { display: grid; gap: 0.2rem; min-width: 0; }
+  .sub { font-size: 0.9rem; }
+  .der { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+</style>
