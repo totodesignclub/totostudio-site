@@ -84,6 +84,9 @@ export async function enviarEnlace(
         <p style="color:#4f5776;font-size:14px">Si no lo pediste, ignorá este mail.</p></div>`,
     }),
   });
-  if (!r.ok) throw new Error(`Resend respondió ${r.status}`);
+  if (!r.ok) {
+    const detalle = await r.json().then((j: any) => j?.message ?? '').catch(() => '');
+    throw new Error(`Resend respondió ${r.status}${detalle ? `: ${detalle}` : ''}`);
+  }
   return 'enviado';
 }

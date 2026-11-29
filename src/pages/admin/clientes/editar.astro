@@ -11,7 +11,8 @@ if (!Astro.locals.admin) return Astro.redirect('/admin');
 const editando = (Astro.url.searchParams.get('email') ?? '').trim().toLowerCase();
 const v = { email: '', nombre: '', marca: '', plan: '', periodo: 'mensual' as Periodo, elementos: [] as string[], invitar: !editando };
 let error = '';
-let enlaceDev = '';
+let enlaceManual = '';
+let motivoMail = '';
 
 if (Astro.request.method === 'POST') {
   const d = await Astro.request.formData();
@@ -29,24 +30,30 @@ if (Astro.request.method === 'POST') {
   else if (!planValido(v.plan)) error = 'Elegí un plan.';
   else if (!configurado()) error = 'Falta conectar Rebill.';
   else {
+    let guardado = false;
     try {
       await guardarFicha(v);
-      let estado = 'guardado';
-      if (v.invitar) {
-        const url = `${Astro.url.origin}/admin/verify?t=${encodeURIComponent(firmar('enlace', v.email, DURACION_INVITACION))}`;
+      guardado = true;
+    } catch (e: any) {
+      console.error('guardarFicha', e?.estado, JSON.stringify(e?.cuerpo ?? String(e)));
+      error = `Rebill no aceptó los datos (${e?.estado ?? 'error'}). Revisá el Diagnóstico.`;
+    }
+    if (guardado && !v.invitar) return Astro.redirect('/admin/clientes?ok=guardado');
+    if (guardado && v.invitar) {
+      const url = `${Astro.url.origin}/admin/verify?t=${encodeURIComponent(firmar('enlace', v.email, DURACION_INVITACION))}`;
+      try {
         const r = await enviarEnlace(v.email, url, {
           asunto: `${v.marca}: tu panel en Toto &Co`,
           titulo: 'Tu panel está listo',
           texto: 'Ahí vas a ver tu plan, lo que gestionamos para tu marca y tus pagos. Para empezar, entrá y activá tu plan. El enlace vence en 3 días; después podés pedir uno nuevo con tu mail.',
         });
-        if (r === 'enviado') estado = 'invitado';
-        else if (esDev()) enlaceDev = url;
-        else error = 'Se guardó, pero no se pudo mandar el mail: falta RESEND_API_KEY.';
+        if (r === 'enviado') return Astro.redirect('/admin/clientes?ok=invitado');
+        motivoMail = esDev() ? 'En local no hay servicio de mail.' : 'Falta RESEND_API_KEY en Vercel.';
+      } catch (e: any) {
+        console.error('invitacion', String(e?.message ?? e));
+        motivoMail = String(e?.message ?? e);
       }
-      if (!error && !enlaceDev) return Astro.redirect(`/admin/clientes?ok=${estado}`);
-    } catch (e: any) {
-      console.error('guardarFicha', e?.estado, JSON.stringify(e?.cuerpo ?? String(e)));
-      error = `Rebill no aceptó los datos (${e?.estado ?? 'error'}). Revisá el Diagnóstico.`;
+      enlaceManual = url;
     }
   }
 } else if (editando) {
@@ -62,10 +69,12 @@ const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
     <h1>{editando ? v.marca || 'Editar cliente' : 'Nuevo cliente'}</h1>
     <p class="p-suave">Cargalo después de la llamada. Con la invitación, el cliente entra a su panel, ve su plan y lo activa pagando con tarjeta.</p>
 
-    {enlaceDev ? (
+    {enlaceManual ? (
       <div class="p-caja ok-caja">
-        <p><strong>Guardado.</strong> Sin servicio de mail en local, este es el enlace que le llegaría:</p>
-        <p class="link"><a href={enlaceDev}>{enlaceDev}</a></p>
+        <p><strong>Cliente guardado, pero el mail no salió.</strong></p>
+        <p class="p-suave">Motivo: {motivoMail}</p>
+        <p>Mandale este link por WhatsApp (vence en 3 días). Si lo abrís vos, entrás como el cliente: usá una ventana de incógnito.</p>
+        <p class="link"><a href={enlaceManual}>{enlaceManual}</a></p>
         <p><a class="pbtn pbtn-linea" href="/admin/clientes">Volver a clientes</a></p>
       </div>
     ) : (
