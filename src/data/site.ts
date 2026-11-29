@@ -394,7 +394,7 @@ export const descuentoTrimestral = 18;
 export const planesMensuales = [
   {
     id: 'destacate', icono: 'store', nombre: 'Destacate', usd: 290, linkPago: '',
-    bajada: 'Tu tienda y tu marca al día, con un diseño que se destaca de la competencia.',
+    bajada: 'Tu marca, productos e información de tu negocio al día con un diseño que se destaca de la competencia.',
     suma: null,
     incluye: [
       'Productos, precios, stock y novedades siempre actualizados',

@@ -1,7 +1,7 @@
 // Ficha de cada cliente (marca, plan, elementos en gestión), guardada en la metadata del cliente en Rebill.
 // Así no hace falta una base de datos: Rebill es la fuente de verdad de clientes, planes y pagos.
 import { rb, modoDemo, ErrorRebill } from './rebill';
-import { planesMensuales, elementosGestion, precioPlan } from '../data/site';
+import { planesMensuales, elementosGestion, precioPlan, descuentoTrimestral } from '../data/site';
 
 export type Periodo = 'mensual' | 'trimestral';
 export type Ficha = {
@@ -77,53 +77,64 @@ export async function guardarFicha(f: Omit<Ficha, 'customerId'>): Promise<void> 
 // ── Planes en Rebill ─────────────────────────────────────────
 // Un plan de Rebill por cada plan y período (6 en total), identificado por metadata toto_plan = "destacate-mensual".
 export type PlanRebill = {
-  clave: string; nombre: string; monto: number; frecuencia: number; rebill?: { id: string; monto: number };
+  clave: string; nombre: string; descripcion: string; monto: number; frecuencia: number;
+  rebill?: { id: string; monto: number; descripcion: string };
 };
+
+// Un plan está al día en Rebill si existe y coinciden precio y descripción.
+export const planAlDia = (p: PlanRebill) => !!p.rebill && p.rebill.monto === p.monto && p.rebill.descripcion === p.descripcion;
 
 export function planesEsperados(): PlanRebill[] {
   return planesMensuales.flatMap((p) => (['mensual', 'trimestral'] as Periodo[]).map((periodo) => ({
     clave: `${p.id}-${periodo}`,
     nombre: `${p.nombre} · ${periodo === 'mensual' ? 'Mensual' : 'Trimestral'}`,
+    // La bajada de /precios; en el trimestral se aclara cómo se cobra.
+    descripcion: periodo === 'mensual' ? p.bajada : `${p.bajada} Se cobra cada 3 meses, con ${descuentoTrimestral}% de descuento.`,
     monto: precioPlan(p.usd, periodo),
     frecuencia: periodo === 'mensual' ? 1 : 3,
   })));
 }
 
+const textoEs = (arr: any) => (Array.isArray(arr) ? (arr.find((t: any) => t.language === 'es') ?? arr[0])?.text : '') ?? '';
 const montoArs = (p: any) => Number((p?.prices ?? []).find((x: any) => x.currency === 'ARS')?.amount ?? NaN);
 
 export async function estadoPlanes(): Promise<PlanRebill[]> {
   const esperados = planesEsperados();
-  if (modoDemo()) return esperados.map((e) => ({ ...e, rebill: { id: `pln_demo_${e.clave}`, monto: e.monto } }));
+  if (modoDemo()) return esperados.map((e) => ({ ...e, rebill: { id: `pln_demo_${e.clave}`, monto: e.monto, descripcion: e.descripcion } }));
   const r = await rb<{ records?: any[] }>('/v3/plans/search', {
     method: 'POST', body: { pagination: { limit: 100, offset: 0 }, filters: { status: ['active'] } },
   });
   const actuales = new Map<string, any>();
+  // Se reconoce cada plan por la metadata toto_plan; si no la trae, por el nombre exacto ("Destacate · Mensual").
+  // Así una segunda sincronización nunca crea duplicados.
+  const porNombre = new Map(esperados.map((e) => [e.nombre, e.clave]));
   for (const p of r?.records ?? []) {
-    const k = p?.metadata?.toto_plan;
+    const k = p?.metadata?.toto_plan ?? porNombre.get(textoEs(p?.name));
     if (k && !actuales.has(k)) actuales.set(k, p);
   }
   return esperados.map((e) => {
     const p = actuales.get(e.clave);
-    return p ? { ...e, rebill: { id: p.id, monto: montoArs(p) } } : e;
+    return p ? { ...e, rebill: { id: p.id, monto: montoArs(p), descripcion: textoEs(p.description) } } : e;
   });
 }
 
-// Crea los planes que faltan y actualiza el precio de los que cambiaron (por ejemplo, por el tipo de cambio).
+// Crea los planes que faltan y actualiza precio y descripción de los que cambiaron (por ejemplo, por el tipo de cambio).
 // Las suscripciones activas conservan su precio: Rebill no las modifica al editar el plan.
 export async function sincronizarPlanes(): Promise<{ creados: number; actualizados: number }> {
   if (modoDemo()) return { creados: 0, actualizados: 0 };
   let creados = 0, actualizados = 0;
   for (const e of await estadoPlanes()) {
     const prices = [{ amount: e.monto, currency: 'ARS', isDefault: true }];
+    const description = [{ language: 'es', text: e.descripcion }];
     if (!e.rebill) {
       await rb('/v3/plans', { method: 'POST', body: {
-        name: [{ language: 'es', text: e.nombre }],
+        name: [{ language: 'es', text: e.nombre }], description,
         frequency: { period: 'month', count: e.frecuencia },
         prices, status: 'active', metadata: { toto_plan: e.clave },
       } });
       creados++;
-    } else if (e.rebill.monto !== e.monto) {
-      await rb(`/v3/plans/${e.rebill.id}`, { method: 'PUT', body: { prices } });
+    } else if (!planAlDia(e)) {
+      await rb(`/v3/plans/${e.rebill.id}`, { method: 'PUT', body: { prices, description } });
       actualizados++;
     }
   }
