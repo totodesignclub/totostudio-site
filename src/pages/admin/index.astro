@@ -17,10 +17,12 @@ if (admin && email === propio) return Astro.redirect('/admin/clientes');
 let ficha: Ficha | null = null;
 let subs: Suscripcion[] = [];
 let error = '';
+let errorSubs = false;
 if (configurado()) {
   const [a, b] = await Promise.allSettled([fichaDe(email), suscripcionesDe(email)]);
   if (a.status === 'fulfilled') ficha = a.value; else { error = 'No pudimos traer tu plan en este momento.'; console.error('inicio', a.reason); }
   if (b.status === 'fulfilled') subs = b.value;
+  else { errorSubs = true; console.error('inicio subs', b.reason?.estado, JSON.stringify(b.reason?.cuerpo ?? String(b.reason))); }
 }
 
 const plan = planesMensuales.find((p) => p.id === ficha?.plan);
@@ -68,6 +70,8 @@ const waTexto = ficha ? `Hola! Soy de ${ficha.marca}. ` : 'Hola! ';
               <span class="estado ok">Activo</span>
               {activa.proximoCobro && <span class="p-suave sub">Próximo cobro: {fecha(activa.proximoCobro)}</span>}
             </>
+          ) : errorSubs ? (
+            <span class="p-suave sub">No pudimos consultar el estado del pago. Recargá en un rato.</span>
           ) : conDeuda ? (
             <>
               <span class="estado mal">Pago pendiente</span>
