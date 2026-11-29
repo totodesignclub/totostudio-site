@@ -7,6 +7,16 @@ export const env = (k: string): string | undefined =>
 
 export const esDev = () => import.meta.env.DEV === true;
 
+// Dirección pública del sitio para armar links (mails, redirecciones de Rebill).
+// En Vercel, Astro.url puede decir "https://localhost": se usa el host real que pidió el navegador.
+export function origenPublico(req: Request, url: URL): string {
+  const h = req.headers;
+  const host = (h.get('x-forwarded-host') ?? h.get('host') ?? '').split(',')[0].trim();
+  if (!host || /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) return esDev() ? url.origin : 'https://toto-co.com';
+  const proto = (h.get('x-forwarded-proto') ?? 'https').split(',')[0].trim();
+  return `${proto === 'http' ? 'http' : 'https'}://${host}`;
+}
+
 const secreto = (): string => {
   const s = env('AUTH_SECRET');
   if (s && s.length >= 32) return s;

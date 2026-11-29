@@ -3,7 +3,7 @@ export const prerender = false;
 import Panel from '../../../layouts/Panel.astro';
 import { fichaDe, guardarFicha, planValido, type Periodo } from '../../../lib/clientes';
 import { configurado } from '../../../lib/rebill';
-import { emailValido, firmar, enviarEnlace, esDev, DURACION_INVITACION } from '../../../lib/auth';
+import { emailValido, firmar, enviarEnlace, esDev, origenPublico, DURACION_INVITACION } from '../../../lib/auth';
 import { planesMensuales, elementosGestion, precioPlan, descuentoTrimestral } from '../../../data/site';
 
 if (!Astro.locals.admin) return Astro.redirect('/admin');
@@ -40,7 +40,7 @@ if (Astro.request.method === 'POST') {
     }
     if (guardado && !v.invitar) return Astro.redirect('/admin/clientes?ok=guardado');
     if (guardado && v.invitar) {
-      const url = `${Astro.url.origin}/admin/verify?t=${encodeURIComponent(firmar('enlace', v.email, DURACION_INVITACION))}`;
+      const url = `${origenPublico(Astro.request, Astro.url)}/admin/verify?t=${encodeURIComponent(firmar('enlace', v.email, DURACION_INVITACION))}`;
       try {
         const r = await enviarEnlace(v.email, url, {
           asunto: `${v.marca}: tu panel en Toto &Co`,

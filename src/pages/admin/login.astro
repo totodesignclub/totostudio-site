@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 import Panel from '../../layouts/Panel.astro';
-import { firmar, emailValido, esAdmin, esDev, limitar, enviarEnlace, DURACION_ENLACE, env, COOKIE, verificar } from '../../lib/auth';
+import { firmar, emailValido, esAdmin, esDev, limitar, enviarEnlace, origenPublico, DURACION_ENLACE, env, COOKIE, verificar } from '../../lib/auth';
 import { clienteExiste, configurado } from '../../lib/rebill';
 import { fichaDe } from '../../lib/clientes';
 
@@ -29,7 +29,7 @@ if (Astro.request.method === 'POST') {
       const permitido = esAdmin(email) || !!(await fichaDe(email).catch(() => null)) || (await clienteExiste(email));
       if (permitido) {
         const token = firmar('enlace', email, DURACION_ENLACE);
-        const url = `${Astro.url.origin}/admin/verify?t=${encodeURIComponent(token)}`;
+        const url = `${origenPublico(Astro.request, Astro.url)}/admin/verify?t=${encodeURIComponent(token)}`;
         const r = await enviarEnlace(email, url);
         if (r === 'sin-servicio' && esDev()) enlaceDev = url;
         else if (r === 'sin-servicio') console.error('Falta RESEND_API_KEY: no se puede enviar el enlace de acceso.');

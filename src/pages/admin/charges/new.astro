@@ -2,7 +2,7 @@
 export const prerender = false;
 import Panel from '../../../layouts/Panel.astro';
 import { crearCobro, configurado } from '../../../lib/rebill';
-import { emailValido } from '../../../lib/auth';
+import { emailValido, origenPublico } from '../../../lib/auth';
 
 if (!Astro.locals.admin) return Astro.redirect('/admin/invoices');
 
@@ -23,7 +23,7 @@ if (Astro.request.method === 'POST') {
   else if (!configurado()) error = 'Falta configurar Rebill.';
   else {
     try {
-      const r = await crearCobro({ email: v.email, titulo: v.titulo, monto, nombre: v.nombre || undefined, origen: Astro.url.origin });
+      const r = await crearCobro({ email: v.email, titulo: v.titulo, monto, nombre: v.nombre || undefined, origen: origenPublico(Astro.request, Astro.url) });
       resultado = { url: r.url, email: v.email };
     } catch (e: any) {
       console.error('crearCobro', e?.estado, JSON.stringify(e?.cuerpo ?? String(e)));
