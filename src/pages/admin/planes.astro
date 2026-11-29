@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 import Panel from '../../layouts/Panel.astro';
-import { estadoPlanes, sincronizarPlanes, type PlanRebill } from '../../lib/clientes';
+import { estadoPlanes, sincronizarPlanes, planAlDia, type PlanRebill } from '../../lib/clientes';
 import { configurado, modoDemo } from '../../lib/rebill';
 import { tipoDeCambio, fechaCambio } from '../../data/site';
 
@@ -27,7 +27,7 @@ else {
   try { planes = await estadoPlanes(); }
   catch (e: any) { console.error('estadoPlanes', e?.estado, JSON.stringify(e?.cuerpo ?? String(e))); error ||= 'No se pudieron leer los planes de Rebill.'; }
 }
-const pendientes = planes.filter((p) => !p.rebill || p.rebill.monto !== p.monto).length;
+const pendientes = planes.filter((p) => !planAlDia(p)).length;
 const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
 ---
 <Panel titulo="Planes en Rebill">
@@ -53,6 +53,7 @@ const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
             </div>
             {!p.rebill ? <span class="estado pend">Falta crear</span>
               : p.rebill.monto !== p.monto ? <span class="estado pend">En Rebill: {pesosFmt(p.rebill.monto)}</span>
+              : p.rebill.descripcion !== p.descripcion ? <span class="estado pend">Falta la descripción</span>
               : <span class="estado ok">Al día</span>}
           </li>
         ))}
