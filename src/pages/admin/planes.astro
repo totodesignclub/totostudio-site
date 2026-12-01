@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 import Panel from '../../layouts/Panel.astro';
-import { estadoPlanes, sincronizarPlanes, planAlDia, type PlanRebill } from '../../lib/clientes';
+import { estadoPlanes, sincronizarPlanes, planAlDia, estadoCupones, crearCupones, type PlanRebill, type CuponRebill } from '../../lib/clientes';
 import { configurado, modoDemo } from '../../lib/rebill';
 import { tipoDeCambio, fechaCambio } from '../../data/site';
 
@@ -9,7 +9,19 @@ if (!Astro.locals.admin) return Astro.redirect('/admin');
 
 let aviso = '';
 let error = '';
+let accion = '';
 if (Astro.request.method === 'POST' && configurado()) {
+  accion = String((await Astro.request.formData()).get('accion') ?? 'planes');
+}
+if (accion === 'cupones') {
+  try {
+    const n = await crearCupones();
+    aviso = n ? `Listo: ${n} ${n === 1 ? 'cupón creado' : 'cupones creados'} en Rebill.` : '';
+  } catch (e: any) {
+    console.error('crearCupones', e?.estado, JSON.stringify(e?.cuerpo ?? String(e)));
+    error = e?.estado ? `Rebill no aceptó el cupón (${e.estado}). Revisá el Diagnóstico.` : String(e?.message ?? e);
+  }
+} else if (accion === 'planes') {
   try {
     const r = await sincronizarPlanes();
     aviso = r.creados || r.actualizados
@@ -26,6 +38,15 @@ if (!configurado()) error ||= 'Falta conectar Rebill (REBILL_SECRET_KEY).';
 else {
   try { planes = await estadoPlanes(); }
   catch (e: any) { console.error('estadoPlanes', e?.estado, JSON.stringify(e?.cuerpo ?? String(e))); error ||= 'No se pudieron leer los planes de Rebill.'; }
+}
+let cupones: CuponRebill[] = [];
+if (configurado()) {
+  try { cupones = await estadoCupones(); }
+  catch (e: any) { console.error('estadoCupones', e?.estado, JSON.stringify(e?.cuerpo ?? String(e))); error ||= 'No se pudieron leer los cupones de Rebill.'; }
+}
+const cuponesPend = cupones.filter((c) => !c.rebill).length;
+if (accion === 'cupones' && !modoDemo() && !error && !aviso && cuponesPend) {
+  error = 'Ya hay en Rebill un cupón con ese código (puede estar archivado). Revisalo en el panel de Rebill.';
 }
 const pendientes = planes.filter((p) => !planAlDia(p)).length;
 const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
@@ -62,9 +83,36 @@ const pesosFmt = (n: number) => '$ ' + n.toLocaleString('es-AR');
 
     {configurado() && (
       <form method="post">
+        <input type="hidden" name="accion" value="planes" />
         <button class="pbtn" type="submit" disabled={pendientes === 0}>
           {pendientes === 0 ? 'Todo al día' : `Sincronizar ${pendientes} ${pendientes === 1 ? 'plan' : 'planes'} con Rebill`}
         </button>
+      </form>
+    )}
+
+    <h2>Cupones</h2>
+    <p class="p-suave">
+      No se muestran en la web: se pasan a mano. El cliente ingresa el código al pagar y el descuento se aplica en los
+      primeros cobros de la suscripción; después paga el precio normal.
+    </p>
+    {cupones.length > 0 && (
+      <ul class="lista">
+        {cupones.map((c) => (
+          <li class="p-caja fila">
+            <div>
+              <strong>{c.codigo}</strong>
+              <span class="p-suave sub">{c.porcentaje}% en los primeros {c.ciclos} cobros · solo planes {c.periodo === 'mensual' ? 'mensuales' : 'trimestrales'} · sin vencimiento</span>
+            </div>
+            {!c.rebill ? <span class="estado pend">Falta crear</span>
+              : <span class="estado ok">Creado · {c.rebill.usos} {c.rebill.usos === 1 ? 'uso' : 'usos'}</span>}
+          </li>
+        ))}
+      </ul>
+    )}
+    {configurado() && cuponesPend > 0 && (
+      <form method="post">
+        <input type="hidden" name="accion" value="cupones" />
+        <button class="pbtn" type="submit">Crear {cuponesPend === 1 ? 'cupón' : `${cuponesPend} cupones`} en Rebill</button>
       </form>
     )}
   </section>
