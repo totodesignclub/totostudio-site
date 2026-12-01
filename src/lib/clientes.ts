@@ -169,7 +169,7 @@ export type CuponRebill = {
 
 export const cuponesEsperados = (): CuponRebill[] => [
   {
-    codigo: 'EMPRENDEDOR', nombre: 'Emprendedor 30% · 3 meses',
+    codigo: 'PYME', nombre: 'Pyme 30% · 3 meses',
     descripcion: '30% de descuento los primeros 3 meses', porcentaje: 30, ciclos: 3, periodo: 'mensual',
   },
 ];
