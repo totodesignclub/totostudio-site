@@ -160,6 +160,56 @@ export async function linkSuscripcion(f: Ficha, origen: string): Promise<string>
   return r.url;
 }
 
+// Cupones: no se comunican en la web; se pasan a mano a quien corresponda.
+// La duración va en ciclos de cobro, por eso cada cupón se limita a un período (en el trimestral, 3 ciclos serían 9 meses).
+export type CuponRebill = {
+  codigo: string; nombre: string; descripcion: string; porcentaje: number; ciclos: number; periodo: Periodo;
+  rebill?: { id: string; estado: string; usos: number };
+};
+
+export const cuponesEsperados = (): CuponRebill[] => [
+  {
+    codigo: 'EMPRENDEDOR', nombre: 'Emprendedor 30% · 3 meses',
+    descripcion: '30% de descuento los primeros 3 meses', porcentaje: 30, ciclos: 3, periodo: 'mensual',
+  },
+];
+
+export async function estadoCupones(): Promise<CuponRebill[]> {
+  const esperados = cuponesEsperados();
+  if (modoDemo()) return esperados;
+  return Promise.all(esperados.map(async (e) => {
+    const r = await rb<{ records?: any[] }>('/v3/coupons/search', {
+      method: 'POST', body: { pagination: { limit: 10, offset: 0 }, filters: { code: e.codigo } },
+    });
+    const c = (r?.records ?? []).find((x: any) => String(x?.code).toUpperCase() === e.codigo && !x?.isArchived);
+    return c ? { ...e, rebill: { id: c.id, estado: c.status, usos: Number(c.redemptions ?? 0) } } : e;
+  }));
+}
+
+// Crea los cupones que faltan, limitados a los planes de su período. No modifica los que ya existen.
+export async function crearCupones(): Promise<number> {
+  if (modoDemo()) return 0;
+  const planes = await estadoPlanes();
+  let creados = 0;
+  for (const e of await estadoCupones()) {
+    if (e.rebill) continue;
+    const planIds = planes.filter((p) => p.frecuencia === (e.periodo === 'mensual' ? 1 : 3)).map((p) => p.rebill?.id);
+    if (!planIds.length || planIds.some((id) => !id)) throw new Error('Primero sincronizá los planes: falta alguno en Rebill.');
+    try {
+      await rb('/v3/coupons', { method: 'POST', body: {
+        name: e.nombre, format: 'PERCENTAGE', code: e.codigo, percentage: e.porcentaje,
+        description: e.descripcion, notes: 'Creado desde el admin de toto-co.com. No se publica en la web.',
+        planIds, applicableCycles: e.ciclos,
+      } });
+      creados++;
+    } catch (err) {
+      // 409: ya existe con ese código (por ejemplo, archivado o creado a mano). No se pisa.
+      if (!(err instanceof ErrorRebill && err.estado === 409)) throw err;
+    }
+  }
+  return creados;
+}
+
 const DEMO = new Map<string, Ficha>([
   ['cliente@demo.com', {
     email: 'cliente@demo.com', nombre: 'Ana López', marca: 'Más Lanas', plan: 'posicionate', periodo: 'mensual',
