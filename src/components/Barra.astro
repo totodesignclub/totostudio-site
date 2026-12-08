@@ -1,21 +1,19 @@
 ---
-// Barra superior común. En la home (inicio) las acciones aparecen recién cuando
-// la tarjeta del hero sale de pantalla; en el resto de las páginas se ven siempre.
+// Barra superior común. A la derecha, el acceso al panel de clientes (y al admin de Toto):
+// se ve siempre, también en la home, porque no repite ninguna acción del hero.
 import logo from '../data/logo.svg?raw';
-import { links } from '../data/site';
-import { ico } from '../data/iconos';
 
-interface Props { inicio?: boolean; titulo?: string; volver?: string }
-const { inicio = false, titulo, volver = '/' } = Astro.props;
+interface Props { inicio?: boolean; titulo?: string; volver?: string } // inicio: ya no cambia nada, se deja por compatibilidad
+const { titulo, volver = '/' } = Astro.props;
 const enHome = Astro.url.pathname === '/';
 const logoSvg = logo.replace('<svg', '<svg aria-hidden="true" focusable="false"');
-const consulta = links.calendario || `${links.formulario}?origen=consulta`;
 ---
-<header class="barra" data-barra data-ocultas={inicio ? '' : undefined}>
+<header class="barra" data-barra>
   <div class="envoltura barra-in">
     <a href={enHome ? '#inicio' : '/'} class="marca" aria-label="Toto &amp;Co, inicio" set:html={logoSvg} />
     <div class="barra-acciones">
-      <a href={consulta} class="b b-claro" target="_blank" rel="noopener"><span class="b-ico" set:html={ico('phone')} />Agendar consulta</a>
+      <span class="cuenta-txt">¿Tenés una cuenta?</span>
+      <a href="/admin/login" class="b b-claro">Ingresar</a>
     </div>
   </div>
   {titulo && (
@@ -41,17 +39,6 @@ const consulta = links.calendario || `${links.formulario}?origen=consulta`;
       }
     }),
   );
-  const barra = document.querySelector<HTMLElement>('[data-barra][data-ocultas]');
-  const hero = document.querySelector('[data-hero-card]');
-  if (barra) {
-    if (hero && 'IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => {
-        barra.classList.toggle('con-acciones', !e.isIntersecting && e.boundingClientRect.bottom < 0);
-      }).observe(hero);
-    } else {
-      barra.classList.add('con-acciones');
-    }
-  }
 </script>
 
 <style>
@@ -64,8 +51,8 @@ const consulta = links.calendario || `${links.formulario}?origen=consulta`;
   .barra-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
   .marca { display: inline-flex; color: var(--tinta); width: 7.5rem; }
   .marca :global(svg) { width: 100%; height: auto; display: block; }
-  .barra-acciones { display: flex; gap: 0.5rem; transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s; }
-  [data-ocultas]:not(.con-acciones) .barra-acciones { opacity: 0; visibility: hidden; transform: translateY(-6px); pointer-events: none; }
+  .barra-acciones { display: flex; align-items: center; gap: 0.75rem; }
+  .cuenta-txt { font-size: 0.875rem; color: var(--tinta-suave); }
   .b {
     display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
     min-height: 2.5rem; padding: 0.45rem 1.05rem; border-radius: 999px;
@@ -73,18 +60,14 @@ const consulta = links.calendario || `${links.formulario}?origen=consulta`;
     font: 600 0.9rem/1.2 var(--texto); text-decoration: none;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-  .b { gap: 0.45rem; }
-  .b-ico { display: inline-flex; width: 1rem; height: 1rem; }
-  .b-ico :global(svg) { width: 100%; height: 100%; }
   .b:hover { background: var(--sello); border-color: var(--sello); }
   .b-claro { background: transparent; color: var(--tinta); }
   .b-claro:hover { background: var(--tinta); border-color: var(--tinta); color: #fff; }
   @media (max-width: 420px) {
     .marca { width: 5.5rem; }
-    .barra-acciones { gap: 0.35rem; }
+    .cuenta-txt { display: none; }
     .b { min-height: 2.25rem; padding-inline: 0.7rem; font-size: 0.8125rem; }
   }
-  @media (prefers-reduced-motion: reduce) { .barra-acciones { transition: none; } }
   .sub { border-top: 1px solid var(--linea); }
   .sub-in { display: flex; align-items: center; gap: 0.9rem; min-height: 2.75rem; }
   .volver {
