@@ -1,0 +1,409 @@
+---
+// Kit de marca público de un cliente. Abierto por link, fuera de Google (noindex).
+// La página usa el estilo de Toto &Co; los colores y la tipografía del cliente aparecen solo dentro de las muestras.
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { clientesConMarca, esClaro, leerMarca, rol } from '../../lib/marcas';
+
+export const getStaticPaths = () => clientesConMarca().map((cliente) => ({ params: { cliente } }));
+
+const { cliente } = Astro.params as { cliente: string };
+const { secciones, tokens: t, galeria } = await leerMarca(cliente);
+
+const m = {
+  fondo: rol(t, 'fondo', '#F7F5F0'),
+  superficie: rol(t, 'superficie', '#FFFFFF'),
+  acento: rol(t, 'acento', '#222222'),
+  acentoSuave: rol(t, 'acento_suave', '#EEEEEE'),
+  tinta: rol(t, 'tinta', '#1A1A1A'),
+  tintaSuave: rol(t, 'tinta_suave', '#666666'),
+};
+const fuente = t.tipografia.familia;
+const urlFuente = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fuente)}:wght@500;700&display=swap`;
+const base = Astro.site ?? new URL('https://toto-co.com');
+const urlKit = new URL(`/marca/brand-kit-${cliente}.md`, base).href;
+
+const logos = galeria('logo');
+const logo = logos.find((l) => l.archivo.includes('verde')) ?? logos[0];
+const logoNegro = logos.find((l) => l.archivo.includes('negro'));
+const fotos = galeria('fotografia');
+const texturas = galeria('texturas');
+const ilustraciones = galeria('ilustraciones');
+const redes = galeria('redes');
+const reels = galeria('reels');
+const anuncios = galeria('anuncios');
+const emails = galeria('email');
+const piezas = galeria('piezas');
+const fotoProducto = galeria('tienda').find((i) => i.archivo === t.tienda?.producto?.imagen);
+const ig = (tipo: 'p' | 'reel', codigo: string) => `https://www.instagram.com/${tipo}/${codigo}/`;
+const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-acento:${m.acento};--m-acento-suave:${m.acentoSuave};--m-tinta:${m.tinta};--m-tinta-suave:${m.tintaSuave};--m-fuente:'${fuente}',system-ui,sans-serif`;
+---
+<Base title={`Kit de marca: ${t.nombre}`} description={`Kit de marca de ${t.nombre}: esencia, logo, colores, tipografía, ilustraciones y aplicaciones.`} noindex>
+  <link rel="stylesheet" href={urlFuente} />
+  <div class="kit" style={estiloMarca}>
+    <header class="banner">
+      <div class="envoltura banner-in">
+        <h1>Kit de marca: {t.nombre}</h1>
+        {logo && <Image src={logo.src} alt={`Logo de ${t.nombre}`} class="banner-logo" width={360} loading="eager" />}
+      </div>
+    </header>
+
+    <nav class="indice" aria-label="Secciones">
+      <div class="envoltura indice-in">
+        {secciones.map((s) => <a href={`#${s.id}`}>{s.titulo}</a>)}
+      </div>
+    </nav>
+
+    <main class="envoltura">
+      {secciones.map((s) => (
+        <section class="seccion" id={s.id}>
+          <h2>{s.titulo}</h2>
+          <div class="modulos">
+            {s.modulos.map((mod) => (
+              <article class:list={['modulo', { pendiente: mod.pendiente }]} id={mod.id}>
+                <h3>
+                  {mod.titulo}
+                  {mod.pendiente && <span class="chip">A confirmar</span>}
+                </h3>
+
+                {mod.id === 'logo-y-variantes' && logo && (
+                  <div class="logos">
+                    <div class="logo-caja" style={`background:${m.fondo}`}><Image src={logo.src} alt="Logo principal" width={300} /></div>
+                    <div class="logo-caja" style={`background:${m.acento}`}>
+                      <span class="logo-mask" style={`background:${m.fondo};-webkit-mask-image:url(${logo.src.src});mask-image:url(${logo.src.src})`} role="img" aria-label="Logo en negativo"></span>
+                    </div>
+                    {logoNegro && <div class="logo-caja" style="background:#fff"><Image src={logoNegro.src} alt="Logo a una tinta" width={300} /></div>}
+                  </div>
+                )}
+
+                {mod.id === 'colores' && (
+                  <ul class="muestras">
+                    {Object.entries(t.colores).map(([nombre, col]) => (
+                      <li>
+                        <button type="button" class="muestra" style={`background:${col.hex};color:${esClaro(col.hex) ? m.tinta : m.fondo}`} data-copiar={col.hex} aria-label={`Copiar ${col.hex}`}>
+                          <span class="hex">{col.hex}</span>
+                        </button>
+                        <strong>{nombre.replace(/-/g, ' ')}</strong>
+                        <span>RGB {col.rgb.join(', ')}</span>
+                        <span>{col.uso}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {mod.id === 'tipografia' && (
+                  <div class="especimen marca">
+                    <p class="aa">Aa</p>
+                    <div>
+                      <p class="esp-titulo">{fuente}</p>
+                      <p class="esp-abc">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ<br />abcdefghijklmnñopqrstuvwxyz · 0123456789</p>
+                    </div>
+                  </div>
+                )}
+
+                {mod.id === 'fotografia' && fotos.length > 0 && (
+                  <ul class="fotos">
+                    {fotos.map((f) => <li><button type="button" data-ampliar><Image src={f.src} alt={f.nombre} width={640} /></button></li>)}
+                  </ul>
+                )}
+
+                {mod.id === 'tramados-y-texturas' && texturas.length > 0 && (
+                  <ul class="texturas">
+                    {texturas.map((x) => <li style={`background:${m.fondo}`}><Image src={x.src} alt={x.nombre} width={640} /></li>)}
+                  </ul>
+                )}
+
+                {mod.id === 'iconos' && t.tienda?.iconos && (
+                  <ul class="iconos marca">
+                    {t.tienda.iconos.map((i) => (
+                      <li><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" set:html={i.svg} /><span>{i.nombre}</span></li>
+                    ))}
+                  </ul>
+                )}
+
+                {mod.id === 'ilustraciones' && ilustraciones.length > 0 && (
+                  <ul class="ilus">
+                    {ilustraciones.map((il) => <li><Image src={il.src} alt={il.nombre} width={300} /></li>)}
+                    {texturas.filter((x) => !x.archivo.includes('pasto')).map((x) => <li style={`background:${m.fondo}`}><Image src={x.src} alt={x.nombre} width={300} /></li>)}
+                  </ul>
+                )}
+
+                {mod.id === 'animaciones' && logo && (
+                  <div class="anim marca" data-anim>
+                    <Image src={logo.src} alt="" width={220} class="anim-logo" />
+                    <button type="button" class="anim-btn" data-repetir>Repetir</button>
+                  </div>
+                )}
+
+                {mod.id === 'redes-publicaciones' && redes.length > 0 && (
+                  <ul class="posts">
+                    {redes.map((p) => <li><a href={ig('p', p.archivo)} target="_blank" rel="noopener"><Image src={p.src} alt="Publicación de Instagram" width={480} /></a></li>)}
+                  </ul>
+                )}
+
+                {mod.id === 'redes-videos' && reels.length > 0 && (
+                  <ul class="posts verticales">
+                    {reels.map((p) => <li><a href={ig('reel', p.archivo)} target="_blank" rel="noopener" class="reel"><Image src={p.src} alt="Reel de Instagram" width={480} /></a></li>)}
+                  </ul>
+                )}
+
+                {mod.id === 'anuncios' && anuncios.length > 0 && (
+                  <ul class="posts verticales">
+                    {anuncios.map((p) => <li><a href={ig('p', p.archivo)} target="_blank" rel="noopener"><Image src={p.src} alt="Anuncio" width={480} /></a></li>)}
+                  </ul>
+                )}
+
+                {mod.id === 'email-marketing' && emails.length > 0 && (
+                  <ul class="emails">
+                    {emails.map((e) => <li><button type="button" data-ampliar aria-label="Ampliar el email"><Image src={e.src} alt="Email" width={900} /></button></li>)}
+                  </ul>
+                )}
+
+                {mod.id === 'piezas-fisicas' && (
+                  <ul class="piezas">
+                    {logo && (
+                      <li>
+                        <div class="bolsa-escena">
+                          <div class="tote">
+                            <svg viewBox="0 0 240 290" aria-hidden="true">
+                              <path d="M96 136 C100 96 108 52 119 22" fill="none" stroke="#e3d8c0" stroke-width="9" stroke-linecap="round" />
+                              <path d="M142 136 C137 96 130 52 121 22" fill="none" stroke="#ddd1b7" stroke-width="9" stroke-linecap="round" />
+                              <path d="M60 128 H180 L190 276 Q120 281 50 276 Z" fill="#efe6d3" />
+                              <path d="M60 128 H180 L180.8 140 H59.2 Z" fill="#e8dec9" />
+                              <path d="M59.2 140 H180.8" stroke="#d9ceb6" stroke-width="1" stroke-dasharray="3 3" />
+                              <path d="M50 276 Q120 281 190 276 L189.4 268 Q120 273 50.6 268 Z" fill="#e2d7c0" opacity="0.7" />
+                            </svg>
+                            <Image src={logo.src} alt={`Tote bag con el logo de ${t.nombre}`} width={260} />
+                          </div>
+                        </div>
+                        <span>Tote bag</span>
+                      </li>
+                    )}
+                    {piezas.map((p) => (
+                      <li>
+                        <div class="pieza-caja"><Image src={p.src} alt={p.nombre} width={p.src.width} /></div>
+                        <span>{p.nombre}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {mod.id === 'sistema-de-diseno-digital' && t.tienda && (
+                  <div class="tienda marca">
+                    <div class="t-colores">
+                      {[['Primario', m.acento], ['Fondo', m.fondo], ['Acento suave', m.acentoSuave], ['Texto', m.tinta]].map(([n, hex]) => (
+                        <span><i style={`background:${hex}`}></i>{n} <code>{hex}</code></span>
+                      ))}
+                    </div>
+                    <div class="t-demo">
+                      {t.tienda.buscador && (
+                        <div class="t-buscar">
+                          <span>{t.tienda.buscador}</span>
+                          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" /><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                        </div>
+                      )}
+                      {t.tienda.producto && (
+                        <div class="t-producto">
+                          {fotoProducto && <Image src={fotoProducto.src} alt="" width={320} />}
+                          <p class="t-nombre">{t.tienda.producto.nombre}</p>
+                          <div class="t-pie">
+                            <strong>{t.tienda.producto.precio}</strong>
+                            <span class="t-mas" aria-label="Sumar al carrito">+</span>
+                          </div>
+                        </div>
+                      )}
+                      {t.tienda.iconos && (
+                        <div class="t-nav">
+                          {t.tienda.iconos.map((i) => <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" set:html={i.svg} />{i.nombre}</span>)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div class="texto" set:html={mod.md} />
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <div class="copiar">
+        <button type="button" class="copiar-btn" data-copiar-md={`/marca/brand-kit-${cliente}.md`}>Copiar .md Kit de Marca</button>
+        <p>Copiá el markdown del kit de marca de {t.nombre}.</p>
+      </div>
+    </main>
+
+    <dialog class="visor" aria-label="Imagen ampliada"><img alt="" /></dialog>
+  </div>
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(b.dataset.copiar!);
+          b.dataset.copiado = '';
+          setTimeout(() => delete b.dataset.copiado, 1600);
+        } catch {}
+      }),
+    );
+    // Copia el kit completo en markdown (si falla la lectura, copia el link)
+    document.querySelectorAll<HTMLButtonElement>('[data-copiar-md]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const ruta = b.dataset.copiarMd!;
+        try {
+          const texto = await fetch(ruta).then((r) => (r.ok ? r.text() : Promise.reject()));
+          await navigator.clipboard.writeText(texto);
+        } catch {
+          try { await navigator.clipboard.writeText(new URL(ruta, location.origin).href); } catch { return; }
+        }
+        b.dataset.copiado = '';
+        setTimeout(() => delete b.dataset.copiado, 1600);
+      }),
+    );
+    // Ampliar imágenes (fotos, email)
+    const visor = document.querySelector<HTMLDialogElement>('.visor');
+    document.querySelectorAll<HTMLButtonElement>('[data-ampliar]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const img = b.querySelector('img');
+        if (!visor || !img) return;
+        visor.querySelector('img')!.src = img.currentSrc || img.src;
+        visor.showModal();
+      }),
+    );
+    visor?.addEventListener('click', () => visor.close());
+    // Repetir la animación base
+    document.querySelectorAll<HTMLElement>('[data-anim]').forEach((caja) =>
+      caja.querySelector('[data-repetir]')?.addEventListener('click', () => {
+        const logo = caja.querySelector<HTMLElement>('.anim-logo');
+        if (!logo) return;
+        logo.style.animation = 'none';
+        void logo.offsetWidth;
+        logo.style.animation = '';
+      }),
+    );
+  </script>
+</Base>
+
+<style is:global>
+  .banner { background: var(--superficie); border-bottom: 1px solid var(--linea); }
+  .banner-in { min-height: clamp(190px, 17vw, 280px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; text-align: left; padding-block: 1.5rem; }
+  .banner h1 { font-size: 1rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--tinta-suave); }
+  .banner-logo { width: 5rem; height: auto; }
+
+  .indice { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--papel) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
+  .indice-in { display: flex; gap: 0.4rem; overflow-x: auto; padding-block: 0.65rem; scrollbar-width: none; }
+  .indice a { flex: none; text-decoration: none; font-weight: 500; font-size: 0.9rem; padding: 0.35rem 0.9rem; border-radius: 999px; background: var(--superficie); border: 1px solid var(--linea); }
+  .indice a:hover { background: var(--tinta); color: var(--superficie); border-color: var(--tinta); }
+
+  .seccion { padding-block: clamp(2.5rem, 6vw, 4rem) 0; scroll-margin-top: 3.5rem; }
+  .seccion > h2 { font-size: clamp(1.9rem, 4.5vw, 2.9rem); margin-bottom: 1.5rem; }
+  .modulos { display: grid; gap: 1rem; }
+  .modulo { background: var(--superficie); border: 1px solid var(--linea); border-radius: 1.25rem; padding: clamp(1.1rem, 3vw, 1.75rem); scroll-margin-top: 4rem; }
+  .modulo h3 { font-size: 1.3rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .modulo.pendiente { background: transparent; border-style: dashed; }
+  .modulo.pendiente h3 { color: var(--tinta-suave); }
+  .chip { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--azul-claro); color: var(--sello); }
+
+  .texto { max-width: 44rem; color: var(--tinta-suave); }
+  .texto p + p, .texto p + ul, .texto ul + p { margin-top: 0.7rem; }
+  .kit .texto ul { margin: 0; padding-left: 1.2rem; list-style: disc; }
+  .texto li + li { margin-top: 0.3rem; }
+  .texto strong { font-weight: 600; color: var(--tinta); }
+
+  .kit button { font: inherit; cursor: pointer; }
+  .kit ul { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+  .marca { font-family: var(--m-fuente); color: var(--m-tinta); }
+
+
+  .logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+  .logo-caja { aspect-ratio: 16 / 10; border-radius: 1rem; border: 1px solid var(--linea); display: grid; place-items: center; padding: 1.5rem; }
+  .logo-caja img, .logo-mask { width: 62%; height: auto; }
+  .logo-mask { display: block; aspect-ratio: 900 / 487; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+
+  .muestras { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1rem; }
+  .muestras li { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.85rem; color: var(--tinta-suave); }
+  .muestras strong { color: var(--tinta); font-size: 1rem; font-weight: 600; text-transform: capitalize; margin-top: 0.4rem; }
+  .muestra { aspect-ratio: 4 / 3; border-radius: 1rem; border: 1px solid var(--linea); display: flex; align-items: flex-end; padding: 0.7rem; font-family: var(--mono); font-size: 0.85rem; }
+  .muestra:hover .hex::after { content: ' · copiar'; }
+  .muestra[data-copiado] .hex::after { content: ' · copiado'; }
+
+  .especimen { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.25rem; padding: 1.25rem 1.5rem; background: var(--m-fondo); border-radius: 1rem; }
+  .aa { font-size: clamp(4.5rem, 12vw, 7rem); font-weight: 700; line-height: 1; color: var(--m-acento); }
+  .esp-titulo { font-weight: 700; font-size: 1.5rem; }
+  .esp-abc { color: var(--m-tinta-suave); font-weight: 500; font-size: 0.95rem; overflow-wrap: anywhere; }
+
+  .fotos { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.9rem; }
+  .fotos button, .emails button { border: 0; padding: 0; background: none; display: block; width: 100%; cursor: zoom-in; }
+  .fotos img { border-radius: 1rem; aspect-ratio: 4 / 5; object-fit: cover; width: 100%; height: auto; }
+
+  .texturas { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.9rem; }
+  .texturas li { border-radius: 1rem; overflow: hidden; aspect-ratio: 16 / 9; display: grid; place-items: end center; }
+  .texturas img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+
+  .iconos { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .iconos li { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; width: 5.5rem; padding: 0.9rem 0.25rem; border-radius: 1rem; background: var(--m-fondo); color: var(--m-acento); font-size: 0.78rem; font-weight: 500; }
+  .iconos svg { width: 1.75rem; height: 1.75rem; }
+
+  .ilus { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.75rem; }
+  .ilus li { border-radius: 0.9rem; overflow: hidden; }
+  .ilus img { aspect-ratio: 800 / 752; object-fit: contain; width: 100%; height: auto; display: block; }
+
+  .anim { position: relative; display: grid; place-items: center; min-height: 13rem; margin-bottom: 1.25rem; border-radius: 1rem; background: var(--m-fondo); overflow: hidden; }
+  .anim .anim-logo { width: 11rem; height: auto; animation: entrada 3.2s ease-out infinite; }
+  @keyframes entrada {
+    0% { opacity: 0; transform: translateY(16px); }
+    12.5%, 85% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .anim .anim-logo { animation: none; } }
+  .anim-btn { position: absolute; right: 0.75rem; bottom: 0.75rem; border: 1.5px solid var(--m-acento); color: var(--m-acento); background: transparent; border-radius: 999px; padding: 0.25rem 0.8rem; font-size: 0.8rem; font-weight: 700; }
+
+  .posts { display: grid; grid-template-columns: repeat(2, minmax(0, 14rem)); gap: 0.9rem; }
+  .posts a { display: block; position: relative; border-radius: 1rem; overflow: hidden; }
+  .posts img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+  .posts.verticales img { aspect-ratio: 9 / 16; }
+  .reel::after { content: ''; position: absolute; inset: 0; margin: auto; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: rgb(0 0 0 / 0.45) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E") center / 60% no-repeat; }
+
+  .emails { display: flex; gap: 0.9rem; flex-wrap: wrap; }
+  .emails li { width: 11rem; }
+  .emails img { width: 100%; height: 15rem; object-fit: cover; object-position: top; border-radius: 0.9rem; border: 1px solid var(--linea); }
+
+  .piezas { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .piezas li { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; color: var(--tinta-suave); }
+  .piezas li span::first-letter { text-transform: uppercase; }
+  .bolsa-escena, .pieza-caja { width: 15rem; max-width: 100%; height: 17rem; border-radius: 1rem; background: #dfe3ea; display: grid; place-items: center; }
+  .pieza-caja { background: var(--m-fondo); }
+  .pieza-caja img { width: 9rem; height: auto; }
+  .tote { position: relative; width: 13rem; filter: drop-shadow(0 10px 14px rgb(60 50 20 / 0.18)); }
+  .tote svg { display: block; width: 100%; height: auto; }
+  .tote img { position: absolute; left: 50%; top: 68%; width: 30%; height: auto; transform: translate(-50%, -50%); mix-blend-mode: multiply; }
+
+  .tienda { margin-bottom: 1.25rem; }
+  .t-colores { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; margin-bottom: 1rem; font-family: var(--texto); font-size: 0.85rem; color: var(--tinta-suave); }
+  .t-colores span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .t-colores i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid var(--linea); }
+  .t-colores code { font-family: var(--mono); font-size: 0.8rem; }
+  .t-demo { background: var(--m-fondo); border-radius: 1rem; padding: 1.1rem; max-width: 22rem; display: grid; gap: 1rem; }
+  .t-buscar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: #fff; border: 1.5px solid var(--m-acento); border-radius: 999px; padding: 0.6rem 1rem; color: var(--m-tinta-suave); font-weight: 500; font-size: 0.92rem; }
+  .t-buscar svg { width: 1.15rem; height: 1.15rem; color: var(--m-acento); flex: none; }
+  .t-producto { background: #fff; border-radius: 1rem; padding: 0.75rem; width: 11.5rem; }
+  .t-producto img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 0.7rem; }
+  .t-nombre { font-weight: 500; font-size: 0.92rem; line-height: 1.3; margin-top: 0.5rem; }
+  .t-pie { display: flex; align-items: center; justify-content: space-between; margin-top: 0.5rem; }
+  .t-pie strong { font-weight: 700; font-size: 1.1rem; color: var(--m-acento); }
+  .t-mas { width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--m-acento); color: var(--m-fondo); display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+  .t-nav { display: flex; justify-content: space-between; background: #fff; border-radius: 0.9rem; padding: 0.55rem 0.6rem; color: var(--m-acento); font-size: 0.66rem; font-weight: 700; }
+  .t-nav span { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+  .t-nav svg { width: 1.35rem; height: 1.35rem; }
+
+  .copiar { display: grid; justify-items: start; gap: 0.75rem; text-align: left; padding-block: clamp(2.5rem, 6vw, 4rem); }
+  .copiar-btn { border: 0; border-radius: 999px; padding: 0.9rem 1.8rem; background: var(--tinta); color: var(--superficie); font-weight: 600; font-size: 1.05rem; }
+  .copiar p { color: var(--tinta-suave); font-size: 0.95rem; }
+  .copiar-btn:hover { background: var(--sello); }
+  .copiar-btn[data-copiado]::after { content: ' ✓'; }
+
+  .visor { border: 0; padding: 0; background: transparent; max-width: min(94vw, 60rem); max-height: 94vh; cursor: zoom-out; }
+  .visor::backdrop { background: rgb(11 19 43 / 0.8); }
+  .visor img { display: block; max-width: 100%; max-height: 94vh; border-radius: 0.75rem; }
+</style>
