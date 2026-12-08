@@ -66,13 +66,6 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
                   {mod.pendiente && <span class="chip">A confirmar</span>}
                 </h3>
 
-                {mod.id === 'descripcion' && (logo || fotos.length > 0) && (
-                  <div class="desc-visual">
-                    {logo && <div class="desc-logo"><Image src={logo.src} alt={`Logo de ${t.nombre}`} width={240} /></div>}
-                    {fotos[0] && <Image src={fotos[0].src} alt="" width={360} class="desc-foto" />}
-                  </div>
-                )}
-
                 {mod.id === 'logo-y-variantes' && logo && (
                   <div class="logos">
                     <div class="logo-caja" style={`background:${m.fondo}`}><Image src={logo.src} alt="Logo principal" width={300} /></div>
@@ -171,9 +164,19 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
                     {logo && (
                       <li>
                         <div class="bolsa-escena">
-                          <div class="bolsa"><Image src={logo.src} alt={`Bolsa de tela con el logo de ${t.nombre}`} width={260} /></div>
+                          <div class="tote">
+                            <svg viewBox="0 0 240 290" aria-hidden="true">
+                              <path d="M96 136 C100 96 108 52 119 22" fill="none" stroke="#e3d8c0" stroke-width="9" stroke-linecap="round" />
+                              <path d="M142 136 C137 96 130 52 121 22" fill="none" stroke="#ddd1b7" stroke-width="9" stroke-linecap="round" />
+                              <path d="M60 128 H180 L190 276 Q120 281 50 276 Z" fill="#efe6d3" />
+                              <path d="M60 128 H180 L180.8 140 H59.2 Z" fill="#e8dec9" />
+                              <path d="M59.2 140 H180.8" stroke="#d9ceb6" stroke-width="1" stroke-dasharray="3 3" />
+                              <path d="M50 276 Q120 281 190 276 L189.4 268 Q120 273 50.6 268 Z" fill="#e2d7c0" opacity="0.7" />
+                            </svg>
+                            <Image src={logo.src} alt={`Tote bag con el logo de ${t.nombre}`} width={260} />
+                          </div>
                         </div>
-                        <span>Bolsa de tela</span>
+                        <span>Tote bag</span>
                       </li>
                     )}
                     {piezas.map((p) => (
@@ -226,7 +229,8 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
       ))}
 
       <div class="copiar">
-        <button type="button" class="copiar-btn" data-copiar={urlKit}>Copiar Kit de Marca</button>
+        <button type="button" class="copiar-btn" data-copiar-md={`/marca/brand-kit-${cliente}.md`}>Copiar .md Kit de Marca</button>
+        <p>Copiá el markdown del kit de marca de {t.nombre}.</p>
       </div>
     </main>
 
@@ -241,6 +245,20 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
           b.dataset.copiado = '';
           setTimeout(() => delete b.dataset.copiado, 1600);
         } catch {}
+      }),
+    );
+    // Copia el kit completo en markdown (si falla la lectura, copia el link)
+    document.querySelectorAll<HTMLButtonElement>('[data-copiar-md]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const ruta = b.dataset.copiarMd!;
+        try {
+          const texto = await fetch(ruta).then((r) => (r.ok ? r.text() : Promise.reject()));
+          await navigator.clipboard.writeText(texto);
+        } catch {
+          try { await navigator.clipboard.writeText(new URL(ruta, location.origin).href); } catch { return; }
+        }
+        b.dataset.copiado = '';
+        setTimeout(() => delete b.dataset.copiado, 1600);
       }),
     );
     // Ampliar imágenes (fotos, email)
@@ -269,9 +287,9 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
 
 <style is:global>
   .banner { background: var(--superficie); border-bottom: 1px solid var(--linea); }
-  .banner-in { min-height: clamp(380px, 34vw, 560px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(1.5rem, 3vw, 2.5rem); text-align: center; padding-block: 2rem; }
-  .banner h1 { font-size: clamp(2rem, 5vw, 3.75rem); }
-  .banner-logo { width: clamp(11rem, 24vw, 20rem); height: auto; }
+  .banner-in { min-height: clamp(190px, 17vw, 280px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; padding-block: 1.5rem; }
+  .banner h1 { font-size: 1rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--tinta-suave); }
+  .banner-logo { width: clamp(9rem, 15vw, 13rem); height: auto; }
 
   .indice { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--papel) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
   .indice-in { display: flex; gap: 0.4rem; overflow-x: auto; padding-block: 0.65rem; scrollbar-width: none; }
@@ -297,10 +315,6 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
   .kit ul { list-style: none; padding: 0; margin: 0 0 1.25rem; }
   .marca { font-family: var(--m-fuente); color: var(--m-tinta); }
 
-  .desc-visual { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; max-width: 44rem; }
-  .desc-logo { background: var(--m-fondo); border-radius: 1rem; display: grid; place-items: center; padding: 1.5rem; }
-  .desc-logo img { width: min(13rem, 80%); height: auto; }
-  .desc-foto { border-radius: 1rem; width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 20%; }
 
   .logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
   .logo-caja { aspect-ratio: 16 / 10; border-radius: 1rem; border: 1px solid var(--linea); display: grid; place-items: center; padding: 1.5rem; }
@@ -358,12 +372,12 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
   .piezas { display: flex; flex-wrap: wrap; gap: 1rem; }
   .piezas li { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; color: var(--tinta-suave); }
   .piezas li span::first-letter { text-transform: uppercase; }
-  .bolsa-escena, .pieza-caja { width: 15rem; max-width: 100%; height: 17rem; border-radius: 1rem; background: var(--m-acento-suave); display: grid; place-items: center; }
+  .bolsa-escena, .pieza-caja { width: 15rem; max-width: 100%; height: 17rem; border-radius: 1rem; background: #dfe3ea; display: grid; place-items: center; }
   .pieza-caja { background: var(--m-fondo); }
   .pieza-caja img { width: 9rem; height: auto; }
-  .bolsa { position: relative; width: 9.5rem; height: 10.5rem; margin-top: 3.5rem; background: #efe6d3; border-radius: 0.2rem 0.2rem 0.45rem 0.45rem; box-shadow: inset 0 -10px 18px rgb(120 100 60 / 0.12), 0 8px 16px rgb(60 50 20 / 0.16); display: grid; place-items: center; }
-  .bolsa::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: 100%; height: 4.2rem; border: 0.5rem solid #e4d9c2; border-bottom: 0; border-radius: 3rem 3rem 0 0; }
-  .bolsa img { width: 68%; height: auto; }
+  .tote { position: relative; width: 13rem; filter: drop-shadow(0 10px 14px rgb(60 50 20 / 0.18)); }
+  .tote svg { display: block; width: 100%; height: auto; }
+  .tote img { position: absolute; left: 50%; top: 68%; width: 30%; height: auto; transform: translate(-50%, -50%); mix-blend-mode: multiply; }
 
   .tienda { margin-bottom: 1.25rem; }
   .t-colores { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; margin-bottom: 1rem; font-family: var(--texto); font-size: 0.85rem; color: var(--tinta-suave); }
@@ -383,13 +397,13 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
   .t-nav span { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
   .t-nav svg { width: 1.35rem; height: 1.35rem; }
 
-  .copiar { display: grid; place-items: center; padding-block: clamp(2.5rem, 6vw, 4rem); }
+  .copiar { display: grid; justify-items: center; gap: 0.75rem; text-align: center; padding-block: clamp(2.5rem, 6vw, 4rem); }
   .copiar-btn { border: 0; border-radius: 999px; padding: 0.9rem 1.8rem; background: var(--tinta); color: var(--superficie); font-weight: 600; font-size: 1.05rem; }
+  .copiar p { color: var(--tinta-suave); font-size: 0.95rem; }
   .copiar-btn:hover { background: var(--sello); }
   .copiar-btn[data-copiado]::after { content: ' ✓'; }
 
   .visor { border: 0; padding: 0; background: transparent; max-width: min(94vw, 60rem); max-height: 94vh; cursor: zoom-out; }
   .visor::backdrop { background: rgb(11 19 43 / 0.8); }
   .visor img { display: block; max-width: 100%; max-height: 94vh; border-radius: 0.75rem; }
-  @media (max-width: 480px) { .desc-visual { grid-template-columns: 1fr; } }
 </style>
