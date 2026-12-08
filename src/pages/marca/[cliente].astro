@@ -286,8 +286,8 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
 </Base>
 
 <style is:global>
-  .banner { background: var(--superficie); border-bottom: 1px solid var(--linea); }
-  .banner-in { min-height: clamp(190px, 17vw, 280px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; text-align: left; padding-block: 1.5rem; }
+  .banner { background: var(--superficie); border-bottom: 1px solid var(--linea); height: 158px; box-sizing: border-box; display: flex; }
+  .banner .banner-in { flex: 1; width: 100%; padding-inline: 24px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.9rem; text-align: left; padding-block: 0; }
   .banner h1 { font-size: 1rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--tinta-suave); }
   .banner-logo { width: 5rem; height: auto; }
 
@@ -398,8 +398,8 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
   .t-nav svg { width: 1.35rem; height: 1.35rem; }
 
   .copiar { display: grid; justify-items: start; gap: 0.75rem; text-align: left; padding-block: clamp(2.5rem, 6vw, 4rem); }
-  .copiar-btn { border: 0; border-radius: 999px; padding: 0.9rem 1.8rem; background: var(--tinta); color: var(--superficie); font-weight: 600; font-size: 1.05rem; }
-  .copiar p { color: var(--tinta-suave); font-size: 0.95rem; }
+  .copiar-btn { border: 0; border-radius: 999px; padding: 0.55rem 1.15rem; background: var(--tinta); color: var(--superficie); font-weight: 600; font-size: 0.9rem; }
+  .copiar p { color: var(--tinta-suave); font-size: 0.875rem; }
   .copiar-btn:hover { background: var(--sello); }
   .copiar-btn[data-copiado]::after { content: ' ✓'; }
 
