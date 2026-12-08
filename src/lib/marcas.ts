@@ -4,7 +4,7 @@ import type { ImageMetadata } from 'astro';
 
 const textos = import.meta.glob<string>('/src/marcas/*/marca.md', { query: '?raw', import: 'default', eager: true });
 const tokensArch = import.meta.glob<Tokens>('/src/marcas/*/tokens.json', { import: 'default', eager: true });
-const imagenes = import.meta.glob<ImageMetadata>('/src/marcas/*/{ilustraciones,logo}/*.{png,jpg,jpeg,webp,svg}', {
+const imagenes = import.meta.glob<ImageMetadata>('/src/marcas/*/*/*.{png,jpg,jpeg,webp,svg}', {
   import: 'default',
   eager: true,
 });
@@ -16,11 +16,18 @@ export type Tokens = {
   actualizado: string;
   colores: Record<string, Color>;
   tipografia: { familia: string; fuente?: string; titulos?: { peso: number }; texto?: { peso: number } };
+  instagram?: string;
+  tienda?: {
+    url?: string;
+    buscador?: string;
+    producto?: { nombre: string; precio: string; imagen: string };
+    iconos?: { nombre: string; svg: string }[];
+  };
   [k: string]: unknown;
 };
 export type Modulo = { titulo: string; id: string; md: string; pendiente: boolean };
 export type Seccion = { titulo: string; id: string; modulos: Modulo[] };
-export type Imagen = { nombre: string; src: ImageMetadata };
+export type Imagen = { nombre: string; archivo: string; src: ImageMetadata };
 
 const slug = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -37,15 +44,18 @@ export function tokens(cliente: string) {
   return tokensArch[`/src/marcas/${cliente}/tokens.json`];
 }
 
-function imagenesDe(cliente: string, tipo: 'ilustraciones' | 'logo'): Imagen[] {
+/** Imágenes de una carpeta del kit (logo, fotografia, texturas, redes, reels, anuncios, email, piezas, tienda…). */
+export function galeria(cliente: string, tipo: string): Imagen[] {
   const pre = `/src/marcas/${cliente}/${tipo}/`;
+  const def = tokens(cliente)?.[tipo];
+  // Nombre visible: el de tokens.json (con tildes) o, si no está, el del archivo.
+  const nombres = (def && typeof def === 'object' && !Array.isArray(def) ? def : {}) as Record<string, string>;
   return Object.entries(imagenes)
     .filter(([r]) => r.startsWith(pre))
     .map(([r, src]) => {
-      // Nombre visible: el de tokens.json (con tildes) o, si no está, el del archivo.
       const archivo = r.slice(pre.length).replace(/\.[^.]+$/, '');
-      const nombres = (tokens(cliente)?.[tipo] ?? {}) as Record<string, string>;
-      return { nombre: nombres[archivo] ?? archivo.replace(/-/g, ' '), src };
+      const nombre = typeof nombres[archivo] === 'string' ? nombres[archivo] : archivo.replace(/-/g, ' ');
+      return { nombre, archivo, src };
     })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
@@ -55,14 +65,12 @@ function cuerpo(md: string) {
   return md.replace(/^---[\s\S]*?---\s*/, '');
 }
 
-/** Lee el kit: intro, secciones (##) y módulos (###). */
+/** Lee el kit: secciones (##) y módulos (###). */
 export async function leerMarca(cliente: string) {
   const crudo = cuerpo(textoCrudo(cliente));
   const proc = await createMarkdownProcessor();
   const html = async (s: string) => (await proc.render(s.trim())).code;
 
-  const lineas = crudo.split(/\r?\n/);
-  let intro = '';
   const secciones: Seccion[] = [];
   let sec: Seccion | undefined;
   let mod: { titulo: string; lineas: string[] } | undefined;
@@ -70,8 +78,7 @@ export async function leerMarca(cliente: string) {
     if (mod && sec) sec.modulos.push({ titulo: mod.titulo, id: slug(mod.titulo), md: mod.lineas.join('\n'), pendiente: false });
     mod = undefined;
   };
-  for (const l of lineas) {
-    if (l.startsWith('# ')) continue;
+  for (const l of crudo.split(/\r?\n/)) {
     if (l.startsWith('## ')) {
       cerrarModulo();
       sec = { titulo: l.slice(3).trim(), id: slug(l.slice(3)), modulos: [] };
@@ -80,7 +87,6 @@ export async function leerMarca(cliente: string) {
       cerrarModulo();
       mod = { titulo: l.slice(4).trim(), lineas: [] };
     } else if (mod) mod.lineas.push(l);
-    else if (!sec) intro += l + '\n';
   }
   cerrarModulo();
 
@@ -92,29 +98,22 @@ export async function leerMarca(cliente: string) {
       m.md = await html(m.id === 'colores' ? texto.replace(/^\|.*\|\s*$/gm, '') : texto);
     }
 
-  return {
-    intro: await html(intro),
-    secciones,
-    tokens: tokens(cliente),
-    ilustraciones: imagenesDe(cliente, 'ilustraciones'),
-    logo: imagenesDe(cliente, 'logo')[0],
-  };
+  return { secciones, tokens: tokens(cliente), galeria: (c: string) => galeria(cliente, c) };
 }
 
-/** Versión para IAs: el manual completo más los tokens. */
-export function paraIA(cliente: string, url: string) {
-  const t = tokens(cliente);
-  return `${cuerpo(textoCrudo(cliente)).trim()}
-
----
-
-## Datos (tokens.json)
-Fuente: ${url}.json
-
-\`\`\`json
-${JSON.stringify(t, null, 2)}
-\`\`\`
-`;
+/** Versión para IAs: el manual completo más los datos. */
+export function paraIA(cliente: string) {
+  const { tienda, ...datos } = tokens(cliente);
+  // Los SVG de los íconos no aportan a una IA: van solo los nombres.
+  const t = { ...datos, tienda: tienda && { ...tienda, iconos: tienda.iconos?.map((i) => i.nombre) } };
+  return [
+    cuerpo(textoCrudo(cliente)).trim(),
+    '---',
+    'Lo que dice "A confirmar" todavía no está definido: no lo inventes.',
+    '## Datos',
+    '```json\n' + JSON.stringify(t, null, 2) + '\n```',
+    '',
+  ].join('\n\n');
 }
 
 /** true si el color es claro (el texto encima va oscuro). */
