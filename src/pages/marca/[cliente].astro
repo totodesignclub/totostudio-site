@@ -1,0 +1,269 @@
+---
+// Kit de marca público de un cliente. Abierto por link, fuera de Google (noindex).
+// Se ve con los colores y la tipografía de la marca del cliente, no con los de Toto.
+import { Image } from 'astro:assets';
+import { clientesConMarca, esClaro, leerMarca, rol } from '../../lib/marcas';
+
+export const getStaticPaths = () => clientesConMarca().map((cliente) => ({ params: { cliente } }));
+
+const { cliente } = Astro.params as { cliente: string };
+const { intro, secciones, tokens: t, ilustraciones, logo } = await leerMarca(cliente);
+
+const c = {
+  fondo: rol(t, 'fondo', '#F7F5F0'),
+  superficie: rol(t, 'superficie', '#FFFFFF'),
+  acento: rol(t, 'acento', '#222222'),
+  acentoSuave: rol(t, 'acento_suave', '#EEEEEE'),
+  tinta: rol(t, 'tinta', '#1A1A1A'),
+  tintaSuave: rol(t, 'tinta_suave', '#666666'),
+};
+const fuente = t.tipografia.familia;
+const urlFuente = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fuente)}:wght@400;500;600;700&display=swap`;
+const base = Astro.site ?? new URL('https://toto-co.com');
+const urlIA = new URL(`/marca/${cliente}.md`, base).href;
+const fecha = new Date(t.actualizado + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+const destacada = ilustraciones[0];
+---
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{t.nombre} · Kit de marca</title>
+    <meta name="description" content={`Manual de marca de ${t.nombre}: esencia, logo, colores, tipografía, ilustraciones y aplicaciones.`} />
+    <link rel="alternate" type="text/markdown" href={`/marca/${cliente}.md`} title="Versión para IA" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={urlFuente} />
+    <style define:vars={{ fondo: c.fondo, superficie: c.superficie, acento: c.acento, acentoSuave: c.acentoSuave, tinta: c.tinta, tintaSuave: c.tintaSuave, fuente: `'${fuente}'` }}>
+      :root {
+        --m-fondo: var(--fondo); --m-superficie: var(--superficie); --m-acento: var(--acento);
+        --m-acento-suave: var(--acentoSuave); --m-tinta: var(--tinta); --m-tinta-suave: var(--tintaSuave);
+        --m-fuente: var(--fuente), system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="portada">
+      <div class="ancho portada-in">
+        <div>
+          <p class="rotulo">Kit de marca</p>
+          {logo ? <Image src={logo.src} alt={t.nombre} class="logo-portada" width={320} /> : <h1>{t.nombre}</h1>}
+          <p class="fecha">Actualizado el {fecha}</p>
+        </div>
+        {destacada && <Image src={destacada.src} alt="" class="portada-ilus" width={420} loading="eager" />}
+      </div>
+    </header>
+
+    <nav class="indice" aria-label="Secciones">
+      <div class="ancho indice-in">
+        {secciones.map((s) => <a href={`#${s.id}`}>{s.titulo}</a>)}
+        <a href={`/marca/${cliente}.md`} class="indice-ia">Para IA</a>
+      </div>
+    </nav>
+
+    <main class="ancho">
+      <section class="ia">
+        <div>
+          <h2>¿Vas a crear con IA?</h2>
+          <p>Pasale este link a ChatGPT, Claude o Gemini antes de pedirle algo. Tiene todo el manual en texto, con los colores y la tipografía como datos.</p>
+        </div>
+        <div class="ia-link">
+          <code>{urlIA}</code>
+          <button type="button" data-copiar={urlIA}>Copiar link</button>
+        </div>
+      </section>
+
+      <div class="intro" set:html={intro} />
+
+      {secciones.map((s, i) => (
+        <section class="seccion" id={s.id}>
+          <header class="seccion-cab">
+            <span class="num">{String(i + 1).padStart(2, '0')}</span>
+            <h2>{s.titulo}</h2>
+          </header>
+          <div class="modulos">
+            {s.modulos.map((m) => (
+              <article class:list={['modulo', { pendiente: m.pendiente }]} id={m.id}>
+                <h3>
+                  {m.titulo}
+                  {m.pendiente && <span class="chip">A confirmar</span>}
+                </h3>
+
+                {m.id === 'descripcion' && (logo || ilustraciones.length > 0) && (
+                  <div class="desc-visual">
+                    {logo && <Image src={logo.src} alt={`Logo de ${t.nombre}`} width={240} />}
+                    {ilustraciones.slice(1, 3).map((il) => <Image src={il.src} alt="" width={260} />)}
+                  </div>
+                )}
+
+                {m.id === 'logo-y-variantes' && (
+                  <div class="logos">
+                    <div class="logo-caja sobre-fondo">
+                      {logo ? <Image src={logo.src} alt={`Logo de ${t.nombre}`} width={240} /> : <span class="falta">Falta el archivo del logo</span>}
+                    </div>
+                    <div class="logo-caja sobre-acento">
+                      {logo ? <Image src={logo.src} alt={`Logo de ${t.nombre} en negativo`} width={240} class="negativo" /> : <span class="falta">Versión en negativo</span>}
+                    </div>
+                  </div>
+                )}
+
+                {m.id === 'colores' && (
+                  <ul class="muestras">
+                    {Object.entries(t.colores).map(([nombre, col]) => (
+                      <li style={`--c:${col.hex}; --t:${esClaro(col.hex) ? c.tinta : c.fondo}`}>
+                        <button type="button" class="muestra" data-copiar={col.hex} aria-label={`Copiar ${col.hex}`}>
+                          <span class="hex">{col.hex}</span>
+                        </button>
+                        <strong>{nombre.replace(/-/g, ' ')}</strong>
+                        <span>RGB {col.rgb.join(', ')}</span>
+                        <span>{col.uso}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {m.id === 'tipografia' && (
+                  <div class="especimen">
+                    <p class="aa">Aa</p>
+                    <div>
+                      <p class="esp-titulo">{fuente}</p>
+                      <p class="esp-linea">Almendras, castañas y nueces a granel</p>
+                      <p class="esp-abc">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ<br />abcdefghijklmnñopqrstuvwxyz · 0123456789</p>
+                    </div>
+                  </div>
+                )}
+
+                {m.id === 'ilustraciones' && ilustraciones.length > 0 && (
+                  <ul class="ilus">
+                    {ilustraciones.map((il) => (
+                      <li>
+                        <Image src={il.src} alt={il.nombre} width={300} />
+                        <span>{il.nombre}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div class="texto" set:html={m.md} />
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+    </main>
+
+    <footer class="pie">
+      <div class="ancho pie-in">
+        <p>Kit de marca de {t.nombre}, armado por <a href="/">Toto &amp;Co</a>.</p>
+        <p><a href={`/marca/${cliente}.md`}>Versión para IA (.md)</a> · <a href={`/marca/${cliente}.json`}>Datos (.json)</a></p>
+      </div>
+    </footer>
+
+    <script>
+      document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(b.dataset.copiar!);
+            b.dataset.copiado = '';
+            setTimeout(() => delete b.dataset.copiado, 1400);
+          } catch {}
+        }),
+      );
+    </script>
+
+    <style is:global>
+      *, *::before, *::after { box-sizing: border-box; }
+      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body { margin: 0; background: var(--m-fondo); color: var(--m-tinta); font-family: var(--m-fuente); font-weight: 500; font-size: 1.0625rem; line-height: 1.6; }
+      img { max-width: 100%; height: auto; display: block; }
+      a { color: var(--m-acento); text-underline-offset: 0.2em; }
+      h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+      p { margin: 0; }
+      :focus-visible { outline: 3px solid var(--m-acento); outline-offset: 3px; border-radius: 4px; }
+      .ancho { max-width: 68rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+      .rotulo { font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; }
+
+      .portada { background: var(--m-acento); color: var(--m-fondo); }
+      .portada-in { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; padding-block: clamp(2.5rem, 7vw, 4.5rem); }
+      .portada h1 { font-size: clamp(3rem, 10vw, 6rem); letter-spacing: -0.02em; margin-block: 0.25rem 0.75rem; }
+      .logo-portada { width: min(320px, 70vw); margin-block: 0.75rem 1rem; }
+      .fecha { opacity: 0.8; font-size: 0.95rem; }
+      .portada-ilus { width: clamp(9rem, 26vw, 15rem); border-radius: 1.25rem; transform: rotate(3deg); box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); }
+      @media (max-width: 560px) { .portada-in { grid-template-columns: 1fr; } .portada-ilus { width: 9rem; justify-self: end; margin-top: -1rem; } }
+
+      .indice { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--m-fondo) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid color-mix(in srgb, var(--m-tinta) 10%, transparent); }
+      .indice-in { display: flex; gap: 0.4rem; overflow-x: auto; padding-block: 0.65rem; scrollbar-width: none; }
+      .indice a { flex: none; text-decoration: none; color: var(--m-tinta); font-weight: 600; font-size: 0.9rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: var(--m-acento-suave); }
+      .indice a:hover { background: var(--m-acento); color: var(--m-fondo); }
+      .indice .indice-ia { margin-left: auto; background: transparent; border: 1.5px solid var(--m-acento); color: var(--m-acento); }
+
+      .ia { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.5rem; align-items: center; margin-block: 2.5rem 1rem; padding: 1.5rem; border-radius: 1.25rem; background: var(--m-superficie); border: 1.5px dashed color-mix(in srgb, var(--m-acento) 45%, transparent); }
+      .ia h2 { font-size: 1.35rem; margin-bottom: 0.35rem; color: var(--m-acento); }
+      .ia p { color: var(--m-tinta-suave); }
+      .ia-link { display: flex; flex-direction: column; gap: 0.5rem; }
+      .ia-link code { font-size: 0.85rem; padding: 0.6rem 0.8rem; border-radius: 0.6rem; background: var(--m-fondo); overflow-wrap: anywhere; }
+      @media (max-width: 720px) { .ia { grid-template-columns: 1fr; } }
+      button { font: inherit; cursor: pointer; }
+      .ia-link button { align-self: start; border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; background: var(--m-acento); color: var(--m-fondo); font-weight: 700; }
+      [data-copiado]::after { content: ' ✓'; }
+
+      .intro { max-width: 46rem; color: var(--m-tinta-suave); margin-block: 1.5rem; }
+
+      .seccion { padding-block: clamp(2.5rem, 6vw, 4rem); border-top: 1px solid color-mix(in srgb, var(--m-tinta) 12%, transparent); scroll-margin-top: 3.5rem; }
+      .seccion-cab { display: flex; align-items: baseline; gap: 0.9rem; margin-bottom: 1.75rem; }
+      .seccion-cab h2 { font-size: clamp(2rem, 5vw, 3rem); color: var(--m-acento); letter-spacing: -0.015em; }
+      .num { font-weight: 700; color: var(--m-tinta-suave); font-variant-numeric: tabular-nums; }
+      .modulos { display: grid; gap: 1.25rem; }
+      .modulo { background: var(--m-superficie); border-radius: 1.25rem; padding: clamp(1.25rem, 3vw, 2rem); scroll-margin-top: 4rem; }
+      .modulo h3 { font-size: 1.35rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+      .modulo.pendiente { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--m-tinta) 22%, transparent); }
+      .modulo.pendiente h3 { color: var(--m-tinta-suave); }
+      .chip { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--m-acento-suave); color: var(--m-acento); }
+
+      .texto { max-width: 46rem; }
+      .texto p + p, .texto p + ul, .texto ul + p { margin-top: 0.75rem; }
+      .texto ul { margin: 0; padding-left: 1.2rem; }
+      .texto li + li { margin-top: 0.35rem; }
+      .texto strong { font-weight: 700; }
+      .texto code { font-size: 0.88em; background: var(--m-acento-suave); padding: 0.05em 0.35em; border-radius: 0.3em; }
+      .texto table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+      .texto th, .texto td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid color-mix(in srgb, var(--m-tinta) 12%, transparent); }
+
+      .desc-visual { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+      .desc-visual img { width: 9rem; border-radius: 1rem; }
+
+      .logos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+      .logo-caja { aspect-ratio: 16 / 9; border-radius: 1rem; display: grid; place-items: center; padding: 1.5rem; }
+      .sobre-fondo { background: var(--m-fondo); }
+      .sobre-acento { background: var(--m-acento); color: var(--m-fondo); }
+      .logo-caja img { max-height: 70%; width: auto; }
+      .falta { font-weight: 600; opacity: 0.6; font-size: 0.95rem; text-align: center; }
+      @media (max-width: 560px) { .logos { grid-template-columns: 1fr; } }
+
+      .muestras { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1rem; }
+      .muestras li { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.88rem; color: var(--m-tinta-suave); }
+      .muestras strong { color: var(--m-tinta); font-size: 1rem; text-transform: capitalize; margin-top: 0.4rem; }
+      .muestra { aspect-ratio: 4 / 3; border-radius: 1rem; border: 1px solid color-mix(in srgb, var(--m-tinta) 12%, transparent); background: var(--c); color: var(--t); display: flex; align-items: flex-end; padding: 0.75rem; font-weight: 700; }
+      .muestra:hover .hex::after { content: ' · copiar'; font-weight: 500; }
+      .muestra[data-copiado] .hex::after { content: ' · copiado'; }
+      .muestra[data-copiado]::after { content: none; }
+
+      .especimen { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.25rem; padding: 1.25rem; background: var(--m-fondo); border-radius: 1rem; }
+      .aa { font-size: clamp(4.5rem, 12vw, 7rem); font-weight: 700; line-height: 1; color: var(--m-acento); }
+      .esp-titulo { font-weight: 700; font-size: 1.5rem; }
+      .esp-linea { font-size: 1.15rem; margin-block: 0.2rem 0.6rem; }
+      .esp-abc { color: var(--m-tinta-suave); font-size: 0.95rem; overflow-wrap: anywhere; }
+
+      .ilus { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.9rem; }
+      .ilus li { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; }
+      .ilus img { border-radius: 0.9rem; aspect-ratio: 800 / 752; object-fit: cover; }
+
+      .pie { background: var(--m-acento); color: var(--m-fondo); margin-top: 2rem; }
+      .pie a { color: inherit; }
+      .pie-in { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-block: 1.75rem; font-size: 0.95rem; }
+    </style>
+  </body>
+</html>
