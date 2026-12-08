@@ -287,9 +287,9 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
 
 <style is:global>
   .banner { background: var(--superficie); border-bottom: 1px solid var(--linea); }
-  .banner-in { min-height: clamp(190px, 17vw, 280px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; padding-block: 1.5rem; }
+  .banner-in { min-height: clamp(190px, 17vw, 280px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; text-align: left; padding-block: 1.5rem; }
   .banner h1 { font-size: 1rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--tinta-suave); }
-  .banner-logo { width: clamp(9rem, 15vw, 13rem); height: auto; }
+  .banner-logo { width: 5rem; height: auto; }
 
   .indice { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--papel) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
   .indice-in { display: flex; gap: 0.4rem; overflow-x: auto; padding-block: 0.65rem; scrollbar-width: none; }
@@ -397,7 +397,7 @@ const estiloMarca = `--m-fondo:${m.fondo};--m-superficie:${m.superficie};--m-ace
   .t-nav span { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
   .t-nav svg { width: 1.35rem; height: 1.35rem; }
 
-  .copiar { display: grid; justify-items: center; gap: 0.75rem; text-align: center; padding-block: clamp(2.5rem, 6vw, 4rem); }
+  .copiar { display: grid; justify-items: start; gap: 0.75rem; text-align: left; padding-block: clamp(2.5rem, 6vw, 4rem); }
   .copiar-btn { border: 0; border-radius: 999px; padding: 0.9rem 1.8rem; background: var(--tinta); color: var(--superficie); font-weight: 600; font-size: 1.05rem; }
   .copiar p { color: var(--tinta-suave); font-size: 0.95rem; }
   .copiar-btn:hover { background: var(--sello); }
